@@ -1,7 +1,7 @@
 const TEXTS = {
   ca: {
     title: "Rànquing de veterans", season: "Temporada", onlyChanged: "Només amb canvis",
-    search: "Cerca per nom o llicència", updated: "Actualitzat el", comparedWith: "Canvis des del",
+    search: "Cerca per nom, llicència o equip", updated: "Actualitzat el", comparedWith: "Canvis des del",
     noComparison: "No hi ha dades d'una setmana anterior d'aquesta temporada",
     count: (n) => `${n} ${n === 1 ? "jugador" : "jugadors"}`,
     followed: "Jugadors que segueixes", everyone: "Tots els jugadors",
@@ -20,7 +20,7 @@ const TEXTS = {
   },
   es: {
     title: "Ranking de veteranos", season: "Temporada", onlyChanged: "Solo con cambios",
-    search: "Busca por nombre o licencia", updated: "Actualizado el", comparedWith: "Cambios desde el",
+    search: "Busca por nombre, licencia o equipo", updated: "Actualizado el", comparedWith: "Cambios desde el",
     noComparison: "No hay datos de una semana anterior de esta temporada",
     count: (n) => `${n} ${n === 1 ? "jugador" : "jugadores"}`,
     followed: "Jugadores que sigues", everyone: "Todos los jugadores",
@@ -82,7 +82,7 @@ function prepare(player) {
     weekPlayed: player.week?.played,
     weekWon: player.week?.won,
     week: player.week?.points,
-    searchText: plain(player.name),
+    searchText: plain([player.name, ...player.teams.map((team) => team.club)].join(" ")),
   };
 }
 
