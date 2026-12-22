@@ -1,0 +1,30 @@
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also started by collect.yml after a new snapshot
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - run: python3 collector/build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5

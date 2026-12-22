@@ -1,0 +1,81 @@
+:root {
+  --bg: #fff; --text: #1d1d22; --muted: #63636e; --line: #dcdce2; --soft: #f4f4f7;
+  --accent: #8a2560; --points: #e6e6ec; --up: #12703a; --down: #b3261e; --star: #b26a00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17171b; --text: #ececf0; --muted: #a3a3af; --line: #35353d; --soft: #202026;
+    --accent: #ee93c4; --points: #2d2d36; --up: #6fd598; --down: #ff9a90; --star: #ffbe55;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; padding: 0 20px 32px; max-width: 1240px;
+  background: var(--bg); color: var(--text);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; padding: 24px 0 16px; }
+h1 { margin: 0; font-size: 24px; line-height: 1.2; color: var(--accent); }
+header p { margin: 4px 0 0; color: var(--muted); }
+.settings, .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.filters { padding-bottom: 12px; }
+button, select, input { font: inherit; color: inherit; }
+select, input[type="search"] { min-height: 38px; padding: 0 10px; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; }
+input[type="search"] { flex: 0 1 340px; min-width: 0; }
+input[type="checkbox"] { accent-color: var(--accent); }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.languages button { min-height: 38px; padding: 0 8px; color: var(--muted); }
+.languages button[aria-pressed="true"] { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+#changed-filter { display: flex; align-items: center; gap: 6px; min-height: 38px; }
+#changed-filter[hidden] { display: none; }
+#count { color: var(--muted); margin-left: auto; }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { position: sticky; top: 0; z-index: 1; background: var(--bg); box-shadow: inset 0 -2px var(--accent); padding: 0; text-align: right; }
+th button { width: 100%; padding: 9px 6px; font-weight: 600; text-align: inherit; white-space: nowrap; }
+th[aria-sort="ascending"] button::after { content: " ↑"; }
+th[aria-sort="descending"] button::after { content: " ↓"; }
+td { padding: 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+th.text, td.text { text-align: left; }
+td.text { white-space: normal; }
+tr.player:hover { background: var(--soft); }
+.position { color: var(--accent); font-weight: 600; }
+.move { display: inline-block; min-width: 34px; font-size: 12px; font-weight: 400; text-align: left; }
+.points { background: var(--points); font-weight: 600; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.muted, .more { color: var(--muted); }
+.star { width: 32px; height: 30px; font-size: 18px; line-height: 1; color: var(--muted); }
+.star[aria-pressed="true"] { color: var(--star); }
+button.name { font-weight: 600; text-align: left; }
+button.name:hover { text-decoration: underline; }
+.small-club { display: none; }
+.section td, .empty td { text-align: left; }
+.section td { padding-top: 14px; font-weight: 600; color: var(--accent); }
+.empty td { padding: 28px 6px; color: var(--muted); }
+tr.detail > td { padding: 4px 6px 14px 46px; background: var(--soft); text-align: left; white-space: normal; }
+.detail table { width: auto; }
+.detail th { position: static; background: none; box-shadow: none; padding: 5px 10px 5px 0; font-weight: 400; color: var(--muted); }
+.detail td { padding: 5px 10px 5px 0; }
+.detail tr:last-child td { border: 0; }
+.detail p { margin: 6px 0; }
+footer { padding-top: 20px; color: var(--muted); }
+a { color: var(--accent); }
+
+@media (max-width: 1000px) { .wide { display: none; } }
+@media (max-width: 860px) {
+  body { padding: 0 10px 24px; }
+  .medium { display: none; }
+  .small-club { display: block; color: var(--muted); font-size: 12px; }
+  .move { display: block; min-width: 0; text-align: right; }
+  input[type="search"] { flex: 1 1 100%; font-size: 16px; }
+  td { padding: 6px 4px; }
+  th button { padding: 9px 4px; }
+  tr.player > td:first-child { padding: 0; }
+  .star { width: 32px; height: 44px; }
+  button.name { min-height: 32px; }
+  tr.detail > td { padding-left: 10px; }
+  .detail th, .detail td { padding-right: 7px; font-size: 13px; }
+}
+@media (max-width: 359px) { td.text { overflow-wrap: anywhere; } }

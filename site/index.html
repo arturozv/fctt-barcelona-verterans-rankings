@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<title>Rànquing de veterans</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1 data-t="title"></h1>
+    <p id="status" role="status"></p>
+  </div>
+  <div class="settings">
+    <label><span data-t="season"></span> <select id="season"></select></label>
+    <div class="languages" role="group" aria-label="Idioma">
+      <button type="button" data-lang="ca" lang="ca">Català</button>
+      <button type="button" data-lang="es" lang="es">Castellano</button>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="filters">
+    <input id="search" type="search" autocomplete="off" spellcheck="false">
+    <label id="changed-filter"><input id="changed" type="checkbox"> <span data-t="onlyChanged"></span></label>
+    <span id="count" role="status"></span>
+  </div>
+  <table>
+    <thead><tr id="columns"></tr></thead>
+    <tbody id="followed"></tbody>
+    <tbody id="players"></tbody>
+  </table>
+</main>
+<footer><span data-t="unofficial"></span> <a id="source" data-t="source"></a> · <a href="https://github.com/arturozv/fctt-barcelona-verterans-rankings/issues" data-t="contact"></a></footer>
+</body>
+</html>

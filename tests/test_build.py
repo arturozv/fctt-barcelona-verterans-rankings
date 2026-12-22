@@ -1,0 +1,80 @@
+import gzip
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "collector"))
+
+from build import CLUB_SUFFIX, build
+from collect import to_csv
+from parse import FIELDS
+
+
+def row(position, licence, points, played=2, won=1, division="Veterans 1a", club="CLUB"):
+    return dict(zip(FIELDS, [position, licence, f"P{licence}", club, division,
+                             played, won, played - won, 5, 4, points, 100]))
+
+
+class Build(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        (self.root / "site").mkdir()
+
+    def snapshot(self, season, timestamp, *rows):
+        path = self.root / "data" / season / f"{timestamp}.csv.gz"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(gzip.compress(to_csv(rows)))
+
+    def season(self, name):
+        build(self.root / "dist", self.root)
+        data = json.loads((self.root / "dist" / "data" / f"{name}.json").read_text())
+        return data, {p["id"]: p for p in data["players"]}
+
+    def test_compares_with_last_snapshot_of_an_earlier_week(self):
+        self.snapshot("2627", "2026-11-30T100000", row(1, "10", 100), row(2, "20", 90))
+        self.snapshot("2627", "2026-12-09T100000", row(1, "20", 120), row(2, "10", 110))
+        # Same week (Monday and Wednesday): Monday is not the baseline.
+        self.snapshot("2627", "2026-12-14T100000", row(1, "20", 125), row(2, "10", 110))
+        self.snapshot("2627", "2026-12-16T100000",
+                      row(1, "10", 150, 3, 2), row(1, "10", 150, 1, 1, "Veterans 2a"),
+                      row(2, "20", 130), row(3, "30", 80))
+        data, players = self.season("2627")
+        self.assertEqual(data["comparedWith"], "2026-12-09T10:00:00")
+        self.assertEqual(players["10"]["week"], {"points": 40, "position": 1, "played": 2, "won": 2})
+        self.assertEqual(players["20"]["week"]["position"], -1)
+        self.assertEqual(len(players["10"]["teams"]), 2)
+        self.assertNotIn("week", players["30"])  # new player
+
+    def test_compares_across_new_year(self):
+        self.snapshot("2627", "2026-12-28T100000", row(1, "10", 100))
+        self.snapshot("2627", "2027-01-04T100000", row(1, "10", 105))
+        self.assertEqual(self.season("2627")[1]["10"]["week"]["points"], 5)
+
+    def test_seasons_are_not_connected(self):
+        self.snapshot("2526", "2026-06-08T100000", row(1, "10", 100))
+        self.snapshot("2627", "2026-12-14T100000", row(1, "10", 300))
+        data, players = self.season("2627")
+        self.assertIsNone(data["comparedWith"])
+        self.assertNotIn("week", players["10"])
+        seasons = json.loads((self.root / "dist" / "data" / "seasons.json").read_text())
+        self.assertEqual(seasons, ["2627", "2526"])
+
+    def test_club_suffix(self):
+        for printed, club in {
+            "TITUS BADALONA1r2aA": "TITUS BADALONA",
+            "CTT ATENEU 188213è4aA": "CTT ATENEU 1882",
+            "EL CENTRE13è1a": "EL CENTRE",
+            "CTT ATENEU 1882": "CTT ATENEU 1882",
+            "CTT DELS HORTS 2000 'A'": "CTT DELS HORTS 2000 'A'",
+            "MOLLET 2002 TT": "MOLLET 2002 TT",
+        }.items():
+            self.assertEqual(CLUB_SUFFIX.sub("", printed), club)
+
+
+if __name__ == "__main__":
+    unittest.main()

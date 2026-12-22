@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # to start publish.yml
 
 concurrency: collect
 
@@ -40,3 +41,5 @@ jobs:
           git add data
           git commit -m "Snapshot $(basename out/*.pdf.gz .pdf.gz)"
           git push
+          # Pushes made with the job token do not start other workflows.
+          gh workflow run publish.yml --ref "$GITHUB_REF_NAME"

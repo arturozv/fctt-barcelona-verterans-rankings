@@ -3,6 +3,8 @@
 Tracks how the [veterans table tennis ranking](https://www.rtbtt.com/lligues2627/ranquing/absolut_veterans.pdf)
 changes over the season. Unofficial; data from RTBTT.
 
+**Site:** https://arturozv.github.io/fctt-barcelona-verterans-rankings/
+
 ## Collector
 
 A GitHub Actions job checks the PDF four times a day. When the data has changed it:
@@ -13,7 +15,16 @@ A GitHub Actions job checks the PDF four times a day. When the data has changed 
 If the PDF fails validation, the job fails and nothing is saved.
 `TIMESTAMP` is the "Actualitzat" time printed in the PDF (Barcelona time).
 
-Every new season, update `SEASON` in `.github/workflows/collect.yml`.
+Every new season, update `SEASON` in `.github/workflows/collect.yml`. GitHub pauses scheduled
+jobs after 60 days without repository activity, so check in the Actions tab that "Collect ranking" is still enabled.
+
+## Site
+
+`collector/build.py` turns the snapshots and `site/` (plain HTML, CSS and JavaScript) into a static site in `dist/`.
+Each season is built only from its own snapshots. The weekly change compares the latest snapshot
+with the last one from an earlier calendar week of the same season.
+
+It is published to GitHub Pages on every push to `main` and after every new snapshot.
 
 ## Development
 
@@ -22,4 +33,6 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python collector/collect.py 2627
+.venv/bin/python collector/build.py
+python3 -m http.server -d dist
 ```
