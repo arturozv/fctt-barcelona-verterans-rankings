@@ -63,6 +63,32 @@ tr.detail > td { padding: 4px 6px 14px 46px; background: var(--soft); text-align
 footer { padding-top: 20px; color: var(--muted); }
 a { color: var(--accent); }
 
+/* Player page */
+h1 .star { font-size: 24px; vertical-align: -1px; }
+h2 { margin: 28px 0 8px; font-size: 17px; }
+h2 + p { margin: 0 0 8px; }
+#stats { display: flex; flex-wrap: wrap; gap: 14px 32px; margin: 0; }
+dt { color: var(--muted); font-size: 13px; }
+dd { margin: 0; font-size: 22px; font-weight: 600; }
+dd small, dd span { font-size: 15px; }
+dd > .up, dd > .down, dd > .muted:only-child { font-size: inherit; }
+.scroll { overflow-x: auto; }
+.scroll table { width: auto; min-width: min(100%, 560px); }
+.scroll th { padding: 7px 10px; }
+.scroll td { padding: 7px 10px; }
+.scroll td.text { white-space: nowrap; }
+#chart { position: relative; height: 260px; }
+#chart svg { display: block; touch-action: pan-y; }
+#chart text { fill: var(--muted); font-size: 12px; }
+#chart .end { fill: var(--text); font-size: 13px; font-weight: 600; }
+#chart .grid { stroke: var(--line); }
+#crosshair { stroke: var(--muted); }
+#chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#chart .undated { stroke-dasharray: 2 5; }
+#chart circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+#tooltip { position: absolute; pointer-events: none; padding: 6px 10px; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#tooltip div { color: var(--muted); font-size: 12px; }
+
 @media (max-width: 1000px) { .wide { display: none; } }
 @media (max-width: 860px) {
   body { padding: 0 10px 24px; }
@@ -76,6 +102,7 @@ a { color: var(--accent); }
   .star { width: 32px; height: 44px; }
   button.name { min-height: 32px; }
   tr.detail > td { padding-left: 10px; }
+  .scroll th, .scroll td { padding: 7px 5px; }
   .detail th, .detail td { padding-right: 7px; font-size: 13px; }
 }
 @media (max-width: 359px) { td.text { overflow-wrap: anywhere; } }

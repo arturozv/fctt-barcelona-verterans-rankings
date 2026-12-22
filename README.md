@@ -23,6 +23,7 @@ jobs after 60 days without repository activity, so check in the Actions tab that
 `collector/build.py` turns the snapshots and `site/` (plain HTML, CSS and JavaScript) into a static site in `dist/`.
 Each season is built only from its own snapshots. The weekly change compares the latest snapshot
 with the last one from an earlier calendar week of the same season.
+`player.html` shows one player's points chart and log of changes for the chosen season.
 
 It is published to GitHub Pages on every push to `main` and after every new snapshot.
 

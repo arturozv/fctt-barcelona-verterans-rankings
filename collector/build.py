@@ -72,12 +72,26 @@ def build_season(folder):
     }
 
 
+def build_history(folder):
+    """Return every snapshot of a season as compact rows, for the player pages."""
+    snapshots = sorted(folder.glob("*.csv.gz"))
+    history = {}
+    for index, snapshot in enumerate(snapshots):
+        for licence, player in load(snapshot).items():
+            # [points, position, played, won] per snapshot, or None if not listed.
+            rows = history.setdefault(licence, [None] * len(snapshots))
+            rows[index] = [player["points"], player["position"],
+                           *(sum(team[field] for team in player["teams"]) for field in ("played", "won"))]
+    return {"dates": [taken_at(s).isoformat() for s in snapshots], "players": history}
+
+
 def build(output, root=ROOT):
     shutil.copytree(root / "site", output, dirs_exist_ok=True)
     (output / "data").mkdir(exist_ok=True)
     seasons = sorted((f for f in (root / "data").iterdir() if f.is_dir()), reverse=True)
     files = {folder.name: build_season(folder) for folder in seasons}
     files["seasons"] = list(files)
+    files |= {f"{folder.name}-history": build_history(folder) for folder in seasons}
     for name, content in files.items():
         (output / "data" / f"{name}.json").write_text(
             json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

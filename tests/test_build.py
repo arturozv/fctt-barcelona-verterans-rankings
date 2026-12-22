@@ -64,6 +64,18 @@ class Build(unittest.TestCase):
         seasons = json.loads((self.root / "dist" / "data" / "seasons.json").read_text())
         self.assertEqual(seasons, ["2627", "2526"])
 
+    def test_history_is_per_season(self):
+        self.snapshot("2526", "2026-06-08T100000", row(1, "10", 500))
+        self.snapshot("2627", "2026-12-07T100000", row(1, "10", 100))
+        self.snapshot("2627", "2026-12-14T100000",
+                      row(1, "20", 130), row(2, "10", 120, 3, 2), row(2, "10", 120, 1, 1, "Veterans 2a"))
+        build(self.root / "dist", self.root)
+        history = json.loads((self.root / "dist" / "data" / "2627-history.json").read_text())
+        self.assertEqual(history, {
+            "dates": ["2026-12-07T10:00:00", "2026-12-14T10:00:00"],
+            "players": {"10": [[100, 1, 2, 1], [120, 2, 4, 3]], "20": [None, [130, 1, 2, 1]]},
+        })
+
     def test_club_suffix(self):
         for printed, club in {
             "TITUS BADALONA1r2aA": "TITUS BADALONA",

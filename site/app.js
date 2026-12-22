@@ -1,44 +1,3 @@
-const TEXTS = {
-  ca: {
-    title: "Rànquing de veterans", season: "Temporada", onlyChanged: "Només amb canvis",
-    search: "Cerca per nom, llicència o equip", updated: "Actualitzat el", comparedWith: "Canvis des del",
-    noComparison: "No hi ha dades d'una setmana anterior d'aquesta temporada",
-    count: (n) => `${n} ${n === 1 ? "jugador" : "jugadors"}`,
-    followed: "Jugadors que segueixes", everyone: "Tots els jugadors",
-    follow: "Segueix", unfollow: "Deixa de seguir", empty: "No s'ha trobat cap jugador.",
-    weekMatches: (p, w) => `Aquesta setmana: ${p} ${p === 1 ? "partit jugat" : "partits jugats"}, ${w} ${w === 1 ? "guanyat" : "guanyats"}`,
-    moreTeams: (n) => `+${n} ${n === 1 ? "equip" : "equips"}`,
-    error: "No s'han pogut carregar les dades. Torna-ho a provar més tard.",
-    unofficial: "Web no oficial. Dades de la RTBTT.", source: "PDF original", contact: "Contacte",
-    position: ["Pos.", "Posició"], licence: ["Llic.", "Llicència"], name: ["Jugador", "Jugador"],
-    club: ["Club", "Club"], division: ["Divisió", "Divisió"],
-    played: ["PJ", "Partits jugats"], won: ["PG", "Partits guanyats"], lost: ["PP", "Partits perduts"],
-    wonPct: ["%", "Percentatge de partits guanyats"], gamesWon: ["JG", "Jocs guanyats"],
-    gamesLost: ["JP", "Jocs perduts"], gamesPct: ["%", "Percentatge de jocs guanyats"],
-    points: ["Punts", "Punts"], week: ["Setm.", "Canvi de punts de la setmana"],
-    initial: ["Ini", "Punts a l'inici de la temporada"], difference: ["Dif", "Canvi des de l'inici de la temporada"],
-  },
-  es: {
-    title: "Ranking de veteranos", season: "Temporada", onlyChanged: "Solo con cambios",
-    search: "Busca por nombre, licencia o equipo", updated: "Actualizado el", comparedWith: "Cambios desde el",
-    noComparison: "No hay datos de una semana anterior de esta temporada",
-    count: (n) => `${n} ${n === 1 ? "jugador" : "jugadores"}`,
-    followed: "Jugadores que sigues", everyone: "Todos los jugadores",
-    follow: "Seguir", unfollow: "Dejar de seguir", empty: "No se ha encontrado ningún jugador.",
-    weekMatches: (p, w) => `Esta semana: ${p} ${p === 1 ? "partido jugado" : "partidos jugados"}, ${w} ${w === 1 ? "ganado" : "ganados"}`,
-    moreTeams: (n) => `+${n} ${n === 1 ? "equipo" : "equipos"}`,
-    error: "No se han podido cargar los datos. Vuelve a intentarlo más tarde.",
-    unofficial: "Web no oficial. Datos de la RTBTT.", source: "PDF original", contact: "Contacto",
-    position: ["Pos.", "Posición"], licence: ["Lic.", "Licencia"], name: ["Jugador", "Jugador"],
-    club: ["Club", "Club"], division: ["División", "División"],
-    played: ["PJ", "Partidos jugados"], won: ["PG", "Partidos ganados"], lost: ["PP", "Partidos perdidos"],
-    wonPct: ["%", "Porcentaje de partidos ganados"], gamesWon: ["JG", "Juegos ganados"],
-    gamesLost: ["JP", "Juegos perdidos"], gamesPct: ["%", "Porcentaje de juegos ganados"],
-    points: ["Puntos", "Puntos"], week: ["Sem.", "Cambio de puntos de la semana"],
-    initial: ["Ini", "Puntos al inicio de la temporada"], difference: ["Dif", "Cambio desde el inicio de la temporada"],
-  },
-};
-
 // Columns in display order: [key, CSS class]. "medium" and "wide" hide on small screens.
 const COLUMNS = [
   ["position", ""], ["licence", "medium"], ["name", "text"], ["club", "text medium"], ["division", "text wide"],
@@ -48,24 +7,14 @@ const COLUMNS = [
 ];
 const TEXT_COLUMNS = ["name", "club", "division"];
 
-const $ = (id) => document.getElementById(id);
-const params = new URLSearchParams(location.search);
 const state = {
-  lang: localStorage.getItem("lang") || "ca",
-  followed: new Set(JSON.parse(localStorage.getItem("followed") || "[]")),
   open: new Set(),
   sort: "position",
   ascending: true,
   data: null,
 };
 
-const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-const percent = (won, lost) => (won + lost ? Math.round((100 * won) / (won + lost)) : 0);
-const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
-const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "muted");
-const formatDate = (iso) => new Date(iso).toLocaleDateString(state.lang, { day: "numeric", month: "long", year: "numeric" });
-
 // Flatten a player into one value per column, adding up all their teams.
 function prepare(player) {
   const sum = (field) => player.teams.reduce((total, team) => total + team[field], 0);
@@ -127,13 +76,14 @@ function detail(p, t, span) {
     ${["played", "won", "lost", "games_won", "games_lost"].map((f) => `<td>${team[f]}</td>`).join("")}</tr>`).join("");
   const week = p.weekPlayed > 0 ? `<p>${t.weekMatches(p.weekPlayed, p.weekWon)}</p>` : "";
   return `<tr class="detail"><td colspan="${span}">${week}<p class="muted">${t.licence[1]} ${p.id}</p>
+    <p><a href="player.html?season=${state.data.season}&id=${p.id}">${t.details}</a></p>
     <table><thead><tr>${head}</tr></thead><tbody>${teams}</tbody></table></td></tr>`;
 }
 
 function rows(players, t, section) {
   const columns = visibleColumns();
   return players.map((p) => {
-    const followed = state.followed.has(p.id);
+    const followed = preferences.followed.has(p.id);
     const label = escapeHtml(`${followed ? t.unfollow : t.follow}: ${p.name}`);
     const cells = columns.map(([key, css]) => `<td class="${css} ${key}">${cell(p, key, t, section)}</td>`).join("");
     return `<tr class="player"><td><button type="button" class="star" data-follow="${p.id}" aria-pressed="${followed}"
@@ -143,20 +93,15 @@ function rows(players, t, section) {
 }
 
 function render() {
-  const t = TEXTS[state.lang];
-  document.documentElement.lang = state.lang;
+  const t = renderTexts();
   document.title = t.title;
-  for (const element of document.querySelectorAll("[data-t]")) element.textContent = t[element.dataset.t];
-  for (const button of document.querySelectorAll("[data-lang]")) {
-    button.setAttribute("aria-pressed", button.dataset.lang === state.lang);
-  }
   $("search").placeholder = t.search;
   $("search").setAttribute("aria-label", t.search);
   if (!state.data) return;
 
   const { updated, comparedWith, season } = state.data;
   $("status").textContent = `${t.updated} ${formatDate(updated)}. ${comparedWith ? `${t.comparedWith} ${formatDate(comparedWith)}` : t.noComparison}.`;
-  $("source").href = `https://www.rtbtt.com/lligues${season}/ranquing/absolut_veterans.pdf`;
+  setSource(season);
   $("changed-filter").hidden = !comparedWith;
 
   const columns = visibleColumns();
@@ -167,18 +112,12 @@ function render() {
 
   const players = visiblePlayers();
   const filtering = $("search").value.trim() || (comparedWith && $("changed").checked);
-  const followed = filtering ? [] : players.filter((p) => state.followed.has(p.id));
+  const followed = filtering ? [] : players.filter((p) => preferences.followed.has(p.id));
   const heading = (text) => `<tr class="section"><td colspan="${columns.length + 1}">${text}</td></tr>`;
   $("followed").innerHTML = followed.length ? heading(t.followed) + rows(followed, t, "followed") : "";
   $("players").innerHTML = (followed.length ? heading(t.everyone) : "")
     + (rows(players, t, "all") || `<tr class="empty"><td colspan="${columns.length + 1}">${t.empty}</td></tr>`);
   $("count").textContent = t.count(players.length);
-}
-
-async function getJson(name) {
-  const response = await fetch(`data/${name}.json`, { cache: "no-cache" });
-  if (!response.ok) throw new Error(`${name}: ${response.status}`);
-  return response.json();
 }
 
 async function showSeason(season) {
@@ -188,11 +127,6 @@ async function showSeason(season) {
   state.open.clear();
   if (state.sort === "week" && !data.comparedWith) Object.assign(state, { sort: "position", ascending: true });
   render();
-}
-
-function showError(error) {
-  console.error(error);
-  $("status").textContent = TEXTS[state.lang].error;
 }
 
 $("season").addEventListener("change", (event) => {
@@ -206,18 +140,15 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   const { lang, sort, follow, open } = button.dataset;
-  const toggle = (set, id) => set.delete(id) || set.add(id);
   if (lang) {
-    state.lang = lang;
-    localStorage.setItem("lang", lang);
+    setLanguage(lang);
   } else if (sort) {
     state.ascending = state.sort === sort ? !state.ascending : ["position", "licence", ...TEXT_COLUMNS].includes(sort);
     state.sort = sort;
   } else if (follow) {
-    toggle(state.followed, follow);
-    localStorage.setItem("followed", JSON.stringify([...state.followed]));
+    toggleFollowed(follow);
   } else if (open) {
-    toggle(state.open, open);
+    state.open.delete(open) || state.open.add(open);
   } else return;
 
   // Rendering replaces the buttons, so give focus back to the same one.
@@ -230,12 +161,12 @@ document.addEventListener("click", (event) => {
   }
 });
 
-async function start() {
+// Coming back from a player page, pick up any change made there.
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  loadPreferences();
   render();
-  const seasons = await getJson("seasons");
-  $("season").innerHTML = seasons.map((s) => `<option value="${s}">20${s.slice(0, 2)}/${s.slice(2)}</option>`).join("");
-  const season = seasons.includes(params.get("season")) ? params.get("season") : seasons[0];
-  $("season").value = season;
-  await showSeason(season);
-}
-start().catch(showError);
+});
+
+renderTexts();
+loadSeasons().then(showSeason).catch(showError);
