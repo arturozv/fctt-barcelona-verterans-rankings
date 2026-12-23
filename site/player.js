@@ -9,7 +9,8 @@ async function showSeason(season) {
   const points = (history.players[id] || []).flatMap((row, i) => (row
     ? [{ date: history.dates[i], points: row[0], position: row[1], played: row[2], won: row[3] }] : []));
   const names = new Map(ranking.players.map((p) => [p.id, p.name]));
-  data = { season, player, points, names, matches: findMatches(league, reports), hasReports: Object.keys(reports).length > 0, compared: Boolean(ranking.comparedWith) };
+  const ratings = new Map(ranking.players.map((p) => [p.id, p.points]));
+  data = { season, player, points, names, ratings, matches: findMatches(league, reports), hasReports: Object.keys(reports).length > 0, compared: Boolean(ranking.comparedWith) };
   render();
 }
 
@@ -69,7 +70,7 @@ function findMatches(league, reports) {
 }
 
 function renderMatches(t) {
-  const { matches, season, names, hasReports } = data;
+  const { matches, season, names, ratings, hasReports } = data;
   if (!matches.length) {
     $("matches").innerHTML = `<p class="muted">${hasReports ? t.noResults : t.noReports}</p>`;
     return;
@@ -81,7 +82,7 @@ function renderMatches(t) {
       const [won, lost] = gamesWon(m.games);
       const [letter, label] = won > lost ? t.win : t.loss;
       return `<tr><td class="text when">${shortDate(`${m.date}T12:00`)}</td>
-        <td class="text">${playerLinks(m.opponents, season, names)}
+        <td class="text">${playerLinks(m.opponents, season, names, ratings)}
           <div class="muted">${teamLink(season, m.division, m.team)}${m.partner.length ? ` · ${t.doublesWith} ${playerLinks(m.partner, season, names)}` : ""}</div>
           <div class="muted narrow">${gameScores(m.games)}</div></td>
         <td class="score">${won}–${lost} <span class="${won > lost ? "up" : "down"}" title="${label}">${letter}</span></td>

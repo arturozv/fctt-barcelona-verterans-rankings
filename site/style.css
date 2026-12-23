@@ -124,6 +124,7 @@ td a:hover { color: var(--accent); }
 #matches .score { font-weight: 600; }
 #matches .muted, #matches td.when { font-size: 13px; }
 .nowrap, .scroll .roster td.when { white-space: nowrap; }
+.rating { padding: 1px 5px; border-radius: 4px; background: var(--points); font-size: 12px; font-weight: 600; }
 .narrow { display: none; }
 
 @media (max-width: 1000px) { .wide { display: none; } }
