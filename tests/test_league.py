@@ -115,7 +115,7 @@ class Collect(unittest.TestCase):
                                     b'<a href="lligues2627/VET3.pdf"><a href="lligues2627/PRIM_G1.pdf">',
             "VET1.pdf": b"not a pdf", "VET3.pdf": good}
 
-        def download(url):
+        def download(url, retry=False):
             name = url.rsplit("/", 1)[1]
             if name not in files:
                 raise HTTPError(url, 404, "Not Found", None, None)

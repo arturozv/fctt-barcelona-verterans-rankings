@@ -9,19 +9,32 @@ import csv
 import gzip
 import io
 import sys
+import time
 import urllib.request
 from pathlib import Path
+from urllib.error import HTTPError
 
 from parse import FIELDS, parse
 
 ROOT = Path(__file__).resolve().parent.parent
 URL = "https://www.rtbtt.com/lligues{season}/ranquing/absolut_veterans.pdf"
+RETRY_AFTER = 30  # seconds
 
 
-def download(url):
+def download(url, retry=False):
+    """Return the file at an address. With `retry`, try once more if the site does not answer."""
     request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ranking-collector)"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.read()
+    except HTTPError:  # it did answer
+        raise
+    except OSError as error:
+        if not retry:
+            raise
+        print(f"{url}: {error}. Trying again in {RETRY_AFTER} seconds")
+    time.sleep(RETRY_AFTER)
+    return download(url)
 
 
 def to_csv(rows):
@@ -55,5 +68,5 @@ def save(pdf, season, root=ROOT):
 
 if __name__ == "__main__":
     season = sys.argv[1]
-    snapshot = save(download(URL.format(season=season)), season)
+    snapshot = save(download(URL.format(season=season), retry=True), season)
     print(f"New snapshot: {snapshot.name}" if snapshot else "No changes")

@@ -1,10 +1,13 @@
 import gzip
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "collector"))
@@ -66,6 +69,27 @@ class Validation(unittest.TestCase):
         for label, rows in cases.items():
             with self.subTest(label), self.assertRaises(InvalidRanking):
                 _validate(rows)
+
+
+class Download(unittest.TestCase):
+    def attempts(self, *answers, retry=True):
+        """Return what a download gives, or its error's type, and how many attempts it took."""
+        with patch("urllib.request.urlopen", side_effect=answers) as urlopen, patch("time.sleep"), \
+                redirect_stdout(io.StringIO()):
+            try:
+                result = collect.download("https://example.com", retry=retry)
+            except OSError as error:
+                result = type(error)
+            return result, urlopen.call_count
+
+    def test_tries_again_once_if_the_site_does_not_answer(self):
+        silence = URLError("timed out")
+        not_found = HTTPError("", 404, "Not Found", {}, None)
+        self.assertEqual(self.attempts(silence, io.BytesIO(b"pdf")), (b"pdf", 2))
+        self.assertEqual(self.attempts(TimeoutError(), io.BytesIO(b"pdf")), (b"pdf", 2))
+        self.assertEqual(self.attempts(silence, silence), (URLError, 2))
+        self.assertEqual(self.attempts(not_found), (HTTPError, 1))
+        self.assertEqual(self.attempts(silence, retry=False), (URLError, 1))
 
 
 class Save(unittest.TestCase):

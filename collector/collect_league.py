@@ -35,7 +35,7 @@ def to_json(group):
 
 def collect(season, root=ROOT):
     """Save every changed group. Return the problems found, without stopping at the first."""
-    groups = find_groups(download(f"{SITE}calendaris_{season}.html").decode("latin-1"), season)
+    groups = find_groups(download(f"{SITE}calendaris_{season}.html", retry=True).decode("latin-1"), season)
     if not groups:
         return ["No veterans groups found in the calendar index"]
     problems = []
