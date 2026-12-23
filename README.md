@@ -12,7 +12,13 @@ A GitHub Actions job checks the PDF four times a day. When the data has changed 
 - saves a snapshot in `data/SEASON/TIMESTAMP.csv.gz` (one row per player and team)
 - archives the original PDF in the `pdfs-SEASON` release
 
-If the PDF fails validation, the job fails and nothing is saved.
+The same job reads every veterans group listed in the
+[calendar index](https://www.rtbtt.com/calendaris_2627.html) and keeps its standings, matches and venues in
+`data/SEASON/league/GROUP.json`, replaced when they change (git keeps the history). A group is only saved if its
+standings match its results. These PDFs also contain delegates' phone numbers and emails, so they are not archived
+and must never be added to the repository; the test fixtures only include the match pages.
+
+If a PDF fails validation, the job fails and keeps the data it already had for it.
 `TIMESTAMP` is the "Actualitzat" time printed in the PDF (Barcelona time).
 
 Every new season, update `SEASON` in `.github/workflows/collect.yml`. GitHub pauses scheduled
@@ -34,6 +40,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python collector/collect.py 2627
+.venv/bin/python collector/collect_league.py 2627
 .venv/bin/python collector/build.py
 python3 -m http.server -d dist
 ```

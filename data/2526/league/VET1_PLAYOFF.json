@@ -1,0 +1,15 @@
+{
+ "division": "Veterans 1a",
+ "group": "Play-Off Títol",
+ "phase": 3,
+ "teams": [],
+ "rounds": {"1": "Semifinals anada", "2": "Semifinals tornada", "3": "Final (CTT AMICS DE TERRASSA)"},
+ "matches": [
+  {"id": 3849, "round": 1, "date": "2026-05-12", "time": "20:00", "home": "CTT CANET DE MAR", "away": "CTT ELS AMICS DE TERRASSA", "score": [2, 4]},
+  {"id": 3850, "round": 1, "date": "2026-05-12", "time": "20:30", "home": "CTT OLESA", "away": "CLUB NATACIO SABADELL 'A'", "score": [4, 2]},
+  {"id": 3851, "round": 2, "date": "2026-05-19", "time": "20:00", "home": "CTT ELS AMICS DE TERRASSA", "away": "CTT CANET DE MAR", "score": [6, 0]},
+  {"id": 3852, "round": 2, "date": "2026-05-19", "time": "20:00", "home": "CLUB NATACIO SABADELL 'A'", "away": "CTT OLESA", "score": [3, 4]},
+  {"id": 3853, "round": 3, "date": "2026-05-26", "time": "20:00", "home": "CTT ELS AMICS DE TERRASSA", "away": "CTT OLESA", "score": [2, 4]}
+ ],
+ "venues": {"CLUB NATACIO SABADELL 'A'": "CENTRE CAN LLONG-PISCINES CARLES IBARS, C/BUDAPEST, 1, 08206 SABADELL", "CTT CANET DE MAR": "Rial de Can Goday S/N (entrada per darrera\" camp de fútbol \"), 08036 CANET DE MAR", "CTT ELS AMICS DE TERRASSA": "CTRA. DE MATADEPERA, 323, 08225 TERRASSA", "CTT OLESA": "C/FERROCARRILS CATALANS S/N (cantonada C/Colom), 08640 OLESA DE MONTSERRAT"}
+}

@@ -27,19 +27,27 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python collector/collect.py "$SEASON"
+      # A problem in one source must not stop the other from being saved.
+      - run: python collector/collect_league.py "$SEASON"
+        if: ${{ !cancelled() }}
 
       # Archive the PDF before committing: if this fails, the next run retries.
-      - name: Save snapshot
+      - name: Save data
+        if: ${{ !cancelled() }}
         run: |
           if [ -z "$(git status --porcelain data)" ]; then exit 0; fi
-          tag="pdfs-$SEASON"
-          gh release view "$tag" >/dev/null 2>&1 ||
-            gh release create "$tag" --title "Original PDFs $SEASON" --notes "Source PDFs of each snapshot."
-          gh release upload "$tag" out/*.pdf.gz --clobber
+          message="Update league results"
+          if ls out/*.pdf.gz >/dev/null 2>&1; then
+            tag="pdfs-$SEASON"
+            gh release view "$tag" >/dev/null 2>&1 ||
+              gh release create "$tag" --title "Original PDFs $SEASON" --notes "Source PDFs of each snapshot."
+            gh release upload "$tag" out/*.pdf.gz --clobber
+            message="Snapshot $(basename out/*.pdf.gz .pdf.gz)"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          git commit -m "Snapshot $(basename out/*.pdf.gz .pdf.gz)"
+          git commit -m "$message"
           git push
           # Pushes made with the job token do not start other workflows.
           gh workflow run publish.yml --ref "$GITHUB_REF_NAME"

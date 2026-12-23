@@ -18,9 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 URL = "https://www.rtbtt.com/lligues{season}/ranquing/absolut_veterans.pdf"
 
 
-def download(season):
-    request = urllib.request.Request(URL.format(season=season),
-                                     headers={"User-Agent": "Mozilla/5.0 (ranking-collector)"})
+def download(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (ranking-collector)"})
     with urllib.request.urlopen(request, timeout=60) as response:
         return response.read()
 
@@ -56,5 +55,5 @@ def save(pdf, season, root=ROOT):
 
 if __name__ == "__main__":
     season = sys.argv[1]
-    snapshot = save(download(season), season)
+    snapshot = save(download(URL.format(season=season)), season)
     print(f"New snapshot: {snapshot.name}" if snapshot else "No changes")
