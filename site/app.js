@@ -61,7 +61,7 @@ function cell(p, key, t, section) {
     case "name":
       return `<button type="button" class="name" data-open="${section}-${p.id}" aria-expanded="${state.open.has(`${section}-${p.id}`)}">${escapeHtml(p.name)}</button>
         <span class="small-club">${escapeHtml(p.club)}${more}</span>`;
-    case "club": return escapeHtml(p.club) + more;
+    case "club": return teamLink(state.data.season, p.division, p.club) + more;
     case "wonPct": case "gamesPct": return `${p[key]}%`;
     case "week": return p.week === undefined ? "" : `<span class="${tone(p.week)}">${signed(p.week)}</span>`;
     case "difference": return `<span class="${tone(p.difference)}">${signed(p.difference)}</span>`;
@@ -72,7 +72,7 @@ function cell(p, key, t, section) {
 function detail(p, t, span) {
   const head = ["club", "division", "played", "won", "lost", "gamesWon", "gamesLost"]
     .map((key, i) => `<th scope="col" class="${i < 2 ? "text" : ""}" title="${t[key][1]}">${t[key][0]}</th>`).join("");
-  const teams = p.teams.map((team) => `<tr><td class="text">${escapeHtml(team.club)}</td><td class="text">${escapeHtml(team.division)}</td>
+  const teams = p.teams.map((team) => `<tr><td class="text">${teamLink(state.data.season, team.division, team.club)}</td><td class="text">${escapeHtml(team.division)}</td>
     ${["played", "won", "lost", "games_won", "games_lost"].map((f) => `<td>${team[f]}</td>`).join("")}</tr>`).join("");
   const week = p.weekPlayed > 0 ? `<p>${t.weekMatches(p.weekPlayed, p.weekWon)}</p>` : "";
   return `<tr class="detail"><td colspan="${span}">${week}<p class="muted">${t.licence[1]} ${p.id}</p>
@@ -101,7 +101,7 @@ function render() {
 
   const { updated, comparedWith, season } = state.data;
   $("status").textContent = `${t.updated} ${formatDate(updated)}. ${comparedWith ? `${t.comparedWith} ${formatDate(comparedWith)}` : t.noComparison}.`;
-  setSource(season);
+  setSeasonLinks(season);
   $("changed-filter").hidden = !comparedWith;
 
   const columns = visibleColumns();

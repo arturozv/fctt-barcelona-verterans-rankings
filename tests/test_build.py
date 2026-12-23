@@ -76,6 +76,21 @@ class Build(unittest.TestCase):
             "players": {"10": [[100, 1, 2, 1], [120, 2, 4, 3]], "20": [None, [130, 1, 2, 1]]},
         })
 
+    def test_league_is_per_season(self):
+        for season, division in (("2526", "Veterans 1a"), ("2627", 'Veterans 4a "A"')):
+            self.snapshot(season, f"20{season[:2]}-12-14T100000", row(1, "10", 100))
+            folder = self.root / "data" / season / "league"
+            folder.mkdir()
+            for name, venues in (("A", {"X": f"Hall {season}"}), ("B", {})):
+                (folder / f"{name}.json").write_text(json.dumps({"division": division, "matches": [], "venues": venues}))
+        build(self.root / "dist", self.root)
+        league = json.loads((self.root / "dist" / "data" / "2627-league.json").read_text())
+        self.assertEqual(league, {
+            "season": "2627",
+            "groups": [{"id": "A", "division": '4a "A"', "matches": []}, {"id": "B", "division": '4a "A"', "matches": []}],
+            "venues": {"X": "Hall 2627"},
+        })
+
     def test_club_suffix(self):
         for printed, club in {
             "TITUS BADALONA1r2aA": "TITUS BADALONA",

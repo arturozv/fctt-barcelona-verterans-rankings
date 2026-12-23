@@ -27,9 +27,12 @@ jobs after 60 days without repository activity, so check in the Actions tab that
 ## Site
 
 `collector/build.py` turns the snapshots and `site/` (plain HTML, CSS and JavaScript) into a static site in `dist/`.
-Each season is built only from its own snapshots. The weekly change compares the latest snapshot
+Each season is built only from its own data. The weekly change compares the latest snapshot
 with the last one from an earlier calendar week of the same season.
 `player.html` shows one player's points chart and log of changes for the chosen season.
+`league.html` shows the standings of every group, or one group with its matches. `team.html` shows one team's
+matches, standings and ranked players. A team is a name within a division, as in the ranking: last season's
+play-offs mix divisions, so there a name can stand for two teams of the same club, and the page says so.
 
 It is published to GitHub Pages on every push to `main` and after every new snapshot.
 

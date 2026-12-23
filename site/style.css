@@ -89,6 +89,32 @@ dd > .up, dd > .down, dd > .muted:only-child { font-size: inherit; }
 #tooltip { position: absolute; pointer-events: none; padding: 6px 10px; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 #tooltip div { color: var(--muted); font-size: 12px; }
 
+/* Menu, league and team pages */
+nav { display: flex; gap: 18px; margin-bottom: 8px; }
+nav a { padding: 6px 0; }
+nav a[aria-current] { color: var(--text); font-weight: 600; text-underline-offset: 4px; }
+h3 { margin: 12px 0 4px; font-size: 14px; }
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 4px 40px; }
+.groups .scroll table { min-width: 100%; }
+.siblings { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+.siblings > * { padding: 6px 0; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 0 40px; }
+.scroll th { font-weight: 600; }
+.current td { font-weight: 600; }
+.current td:not(.points) { background: var(--soft); }
+td a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+td a:hover { color: var(--accent); }
+.matches { max-width: 760px; }
+.matches td { width: 40%; vertical-align: top; }
+.scroll .matches td, .scroll .standings td.text, .scroll .roster td.text { white-space: normal; }
+.scroll .matches .when { width: 1%; white-space: nowrap; }
+.scroll .matches .score { width: 1%; text-align: center; white-space: nowrap; font-weight: 600; }
+.matches .muted { font-size: 12px; font-weight: 400; }
+.winner { font-weight: 600; }
+.scroll .matches .section td { width: auto; padding-top: 14px; }
+.matches tr:has(+ .venue) td { border-bottom: 0; padding-bottom: 0; }
+.scroll .matches .venue td { width: auto; padding-top: 2px; }
+
 @media (max-width: 1000px) { .wide { display: none; } }
 @media (max-width: 860px) {
   body { padding: 0 10px 24px; }
@@ -103,6 +129,8 @@ dd > .up, dd > .down, dd > .muted:only-child { font-size: inherit; }
   button.name { min-height: 32px; }
   tr.detail > td { padding-left: 10px; }
   .scroll th, .scroll td { padding: 7px 5px; }
+  .time { display: block; }
+  .matches td { overflow-wrap: anywhere; }
   .detail th, .detail td { padding-right: 7px; font-size: 13px; }
 }
 @media (max-width: 359px) { td.text { overflow-wrap: anywhere; } }

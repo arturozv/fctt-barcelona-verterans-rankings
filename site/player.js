@@ -16,8 +16,7 @@ function render() {
   document.title = data?.player ? `${data.player.name} · ${t.title}` : t.title;
   if (!data) return;
   const { player, season } = data;
-  $("back").href = `./?season=${season}`;
-  setSource(season);
+  setSeasonLinks(season);
   $("player").hidden = $("follow").hidden = !player;
   if (!player) {
     $("status").textContent = t.notInSeason;
@@ -70,7 +69,7 @@ function renderLog(t) {
 function renderTeams(t) {
   const keys = ["club", "division", "played", "won", "lost", "wonPct", "gamesWon", "gamesLost", "gamesPct"];
   $("teams").innerHTML = `<thead><tr>${keys.map((key, i) => `<th scope="col" class="${i < 2 ? "text" : ""}" title="${t[key][1]}">${t[key][0]}</th>`).join("")}</tr></thead>
-    <tbody>${data.player.teams.map((team) => `<tr><td class="text">${escapeHtml(team.club)}</td><td class="text">${escapeHtml(team.division)}</td>
+    <tbody>${data.player.teams.map((team) => `<tr><td class="text">${teamLink(data.season, team.division, team.club)}</td><td class="text">${escapeHtml(team.division)}</td>
       <td>${team.played}</td><td>${team.won}</td><td>${team.lost}</td><td>${percent(team.won, team.lost)}%</td>
       <td>${team.games_won}</td><td>${team.games_lost}</td><td>${percent(team.games_won, team.games_lost)}%</td></tr>`).join("")}</tbody>`;
 }

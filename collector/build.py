@@ -1,8 +1,8 @@
-"""Build the static site into dist/ from the saved snapshots.
+"""Build the static site into dist/ from the saved snapshots and league groups.
 
 Usage: python collector/build.py [OUTPUT_FOLDER]
 
-Each season is built only from its own snapshots; nothing links two seasons.
+Each season is built only from its own data; nothing links two seasons.
 """
 import csv
 import gzip
@@ -85,6 +85,17 @@ def build_history(folder):
     return {"dates": [taken_at(s).isoformat() for s in snapshots], "players": history}
 
 
+def build_league(folder):
+    """Return every group of a season, plus the venue of each team name."""
+    groups, venues = [], {}
+    for path in sorted((folder / "league").glob("*.json")):
+        group = json.loads(path.read_text(encoding="utf-8"))
+        venues |= group.pop("venues")  # play-off files lack some that other groups have
+        group["division"] = group["division"].removeprefix("Veterans ")
+        groups.append({"id": path.stem, **group})
+    return {"season": folder.name, "groups": groups, "venues": venues}
+
+
 def build(output, root=ROOT):
     shutil.copytree(root / "site", output, dirs_exist_ok=True)
     (output / "data").mkdir(exist_ok=True)
@@ -92,6 +103,7 @@ def build(output, root=ROOT):
     files = {folder.name: build_season(folder) for folder in seasons}
     files["seasons"] = list(files)
     files |= {f"{folder.name}-history": build_history(folder) for folder in seasons}
+    files |= {f"{folder.name}-league": build_league(folder) for folder in seasons}
     for name, content in files.items():
         (output / "data" / f"{name}.json").write_text(
             json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

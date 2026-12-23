@@ -1,0 +1,97 @@
+// Standings and match lists, shared by the league and team pages.
+const groupUrl = (season, id) => `league.html?${new URLSearchParams({ season, group: id })}`;
+const isWithdrawn = (match) => [match.home, match.away].some((name) => name.endsWith("(retirat)"));
+const today = () => new Date().toLocaleDateString("sv", { timeZone: "Europe/Madrid" }); // YYYY-MM-DD
+const matchDate = (date) => new Date(`${date}T12:00`).toLocaleDateString(preferences.lang, { weekday: "short", day: "numeric", month: "short" });
+const byDate = (a, b) => `${a.date}${a.time || ""}`.localeCompare(`${b.date}${b.time || ""}`) || a.id - b.id;
+
+function groupLabel(group, t) {
+  const name = /^(\d+|[A-Z])$/.test(group.group) ? `${t.group} ${group.group}` : group.group;
+  return group.phase === 2 ? `${name} (${t.phase(2)})` : name;
+}
+
+// Play-off rounds have their own names; the others are just numbered.
+const roundLabel = (group, round, t) => (group.phase === 3 && group.rounds[round]) || `${t.round} ${round}`;
+
+// Groups in display order: by division, latest phase first.
+const sortGroups = (groups) => groups.sort((a, b) =>
+  a.division.localeCompare(b.division) || b.phase - a.phase || a.id.localeCompare(b.id));
+
+// Split matches into the ones to play, soonest first, and the played ones, latest first.
+function splitMatches(matches) {
+  const sorted = matches.filter((m) => !isWithdrawn(m)).sort(byDate);
+  return { next: sorted.filter((m) => !m.score), played: sorted.filter((m) => m.score).reverse() };
+}
+
+function standingsTable(group, season, t, current) {
+  const columns = [["position", "position"], ["teams", "text"], ["played", ""], ["won", ""], ["lost", ""],
+    ["gamesWon", "medium"], ["gamesLost", "medium"], ["points", ""]];
+  const head = columns.map(([key, css]) => {
+    const [short, long] = key === "teams" ? [t.teams, t.teams] : t[key];
+    return `<th scope="col" class="${css}" title="${long}">${short}</th>`;
+  }).join("");
+  const rows = group.teams.map((team) => `<tr${team.name === current ? ' class="current"' : ""}>
+    <td class="position">${team.position}</td>
+    <td class="text">${team.name === current ? escapeHtml(team.name) : teamLink(season, group.division, team.name)}</td>
+    <td>${team.played}</td><td>${team.won}</td><td>${team.lost}</td>
+    <td class="medium">${team.games_won}</td><td class="medium">${team.games_lost}</td>
+    <td class="points"${team.adjustment ? ` title="${t.adjustment(signed(team.adjustment))}"` : ""}>${team.points}${team.adjustment ? "*" : ""}</td></tr>`).join("");
+  const notes = group.teams.filter((team) => team.adjustment)
+    .map((team) => `<p class="muted">* ${escapeHtml(team.name)}: ${t.adjustment(signed(team.adjustment))}</p>`).join("");
+  return `<div class="scroll"><table class="standings"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>${notes}`;
+}
+
+// Matches carry their group in `match.group`. `team` marks whose matches they are;
+// `heading(match)` starts a new section whenever its text changes.
+function matchTable(matches, season, t, { team, heading, venues } = {}) {
+  const name = (match, side) => {
+    const own = match[side];
+    if (own === "BYE" || own === team) return escapeHtml(own);
+    return teamLink(season, match.group.division, own);
+  };
+  const result = (match) => {
+    if (!match.score) return match.date < today() ? `<span class="muted">${t.noResult}</span>` : "–";
+    const [home, away] = match.score;
+    if (!team) return `${home}–${away}`;
+    const won = match.home === team ? home > away : away > home;
+    const [letter, label] = won ? t.win : t.loss;
+    return `${home}–${away} <span class="${won ? "up" : "down"}" title="${label}">${letter}</span>`;
+  };
+  let section;
+  return `<div class="scroll"><table class="matches"><tbody>${matches.map((match) => {
+    const title = heading?.(match);
+    const start = title !== section ? `<tr class="section"><td colspan="4">${title}</td></tr>` : "";
+    section = title;
+    const [home, away] = match.score || [0, 0];
+    const note = match.note === "C.Camp" ? t.fieldChange : match.note;
+    const venue = venues?.[match.home];
+    return `${start}<tr>
+      <td class="text when">${matchDate(match.date)}${match.time ? ` <span class="time">${match.time}</span>` : ""}
+        ${team ? `<div class="muted">${escapeHtml(roundLabel(match.group, match.round, t))}</div>` : ""}</td>
+      <td class="home${home > away ? " winner" : ""}">${name(match, "home")}</td>
+      <td class="score">${result(match)}${note ? `<div class="muted">${escapeHtml(note)}</div>` : ""}</td>
+      <td class="text${away > home ? " winner" : ""}">${name(match, "away")}</td></tr>
+      ${venue ? `<tr class="venue"><td></td><td colspan="3" class="text muted">${escapeHtml(venue)}</td></tr>` : ""}`;
+  }).join("")}</tbody></table></div>`;
+}
+
+const resultsUntil = (played, t) => (played.length ? `${t.resultsUntil} ${formatDate(`${played[0].date}T12:00`)}.` : t.noResults);
+
+// Links are only valid within a season, so another season starts at its list of groups.
+$("season").addEventListener("change", (event) => {
+  const season = event.target.value;
+  event.target.value = shownSeason; // what the page still shows if the reader comes back
+  location.href = `league.html?season=${season}`;
+});
+for (const button of document.querySelectorAll("[data-lang]")) {
+  button.addEventListener("click", () => {
+    setLanguage(button.dataset.lang);
+    render();
+  });
+}
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  loadPreferences();
+  render();
+});
+let shownSeason;
