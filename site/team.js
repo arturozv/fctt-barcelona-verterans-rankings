@@ -14,7 +14,12 @@ function render() {
     $("status").textContent = t.notInLeague;
     return;
   }
-  $("status").innerHTML = [`Veterans ${escapeHtml(division)}`, ...groups.map((g) =>
+  const key = teamKey(division, teamName);
+  const isMine = myTeams(data.ranking).some((team) => team.key === key);
+  const favourites = favouriteTeams(season, data.ranking);
+  $("follow").hidden = isMine; // the reader's own teams are always followed
+  renderStar($("follow"), favourites.has(key), teamName, t);
+  $("status").innerHTML = [...(isMine ? [`<strong>${t.yourTeam}</strong>`] : []), `Veterans ${escapeHtml(division)}`, ...groups.map((g) =>
     `<a href="${escapeHtml(groupUrl(season, g.id))}">${escapeHtml(groupLabel(g, t))}</a>`)].join(" · ");
 
   const own = groups.flatMap((group) => group.matches
@@ -27,7 +32,7 @@ function render() {
   $("content").innerHTML = `
     ${nextRival(upcoming, compare, t)}
     ${groups.filter((g) => g.teams.length).map((g) => `<section><h2>${t.standings} · ${escapeHtml(groupLabel(g, t))}</h2>
-      ${standingsTable(g, season, t, teamName)}</section>`).join("")}
+      ${standingsTable(g, season, t, { current: teamName, favourites })}</section>`).join("")}
     ${groups.some((g) => g.teams.length) ? leagueHelp(t) : ""}
     <section><h2>${t.next}</h2>${next.length ? shortTable(next, season, t, { label: t.next, team: teamName, heading, venues, compare: (m) => (m === upcoming ? "" : compare(m)) }) : `<p class="muted">${t.noNext}</p>`}</section>
     <section><h2>${t.results}</h2>${warning}${played.length ? shortTable(played, season, t, { label: t.results, team: teamName, heading, reports, names }) : `<p class="muted">${t.noResults}</p>`}</section>
@@ -216,6 +221,11 @@ function playersTable(players, season, t) {
         <td>${percent(p.won, lost)}%</td></tr>`;
     }).join("")}</tbody></table></div>`;
 }
+
+$("follow").addEventListener("click", () => {
+  toggleTeam(data.season, teamKey(division, teamName));
+  render();
+});
 
 const hasTeam = (group) => group.teams.some((team) => team.name === teamName)
   || group.matches.some((m) => m.home === teamName || m.away === teamName);

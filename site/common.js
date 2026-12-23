@@ -1,6 +1,12 @@
 const TEXTS = {
   ca: {
     lightTheme: ["☀", "Tema clar"], darkTheme: ["☾", "Tema fosc"],
+    home: "Inici", me: "Sóc jo", markMe: "Marca aquest jugador com a tu. La web s'obrirà a la teva pàgina.", unmarkMe: "Deixa de marcar aquest jugador com a tu",
+    hint: "Ets jugador? Obre el teu perfil i toca «Sóc jo» per tenir la teva pàgina d'inici.",
+    yourTeam: "El teu equip", yourGroups: "Els teus grups", otherTeams: "Els teus altres equips", yourRanking: "El teu rànquing", profile: "Perfil complet",
+    nextMatch: "Proper partit", latest: "Últims resultats", yourMatches: "Els teus partits", didNotPlay: "No hi vas jugar.",
+    following: "Segueixes", followHint: "Toca ☆ en un jugador o un equip per veure'l aquí.",
+    notInRanking: "No surts al rànquing d'aquesta temporada.", showSeason: (s) => `Mostra la temporada ${s}`,
     title: "Rànquing de veterans", season: "Temporada", onlyChanged: "Només amb canvis",
     search: "Cerca per nom, llicència o equip", updated: "Actualitzat el", comparedWith: "Canvis des del",
     noComparison: "Els canvis setmanals es mostren quan hi ha rànquings de dues setmanes diferents",
@@ -26,7 +32,7 @@ const TEXTS = {
     ownPoints: (n) => `Els seus punts: ${n}`, wins: "Guanyats", losses: "Perduts", browseMatches: "Fes servir les fletxes per recórrer els partits.",
     closeness: "Partits ajustats", closenessNote: "Partits individuals segons el resultat, de victòria clara a derrota clara.",
     nextRival: "Proper rival", compare: "Compara els equips", atHome: "A casa", away: "A fora", previous: "Enfrontaments anteriors",
-    nextRivalNote: "Jugadors que han jugat amb cada equip, per punts de rànquing actuals. PJ: partits individuals jugats amb l'equip.",
+    nextRivalNote: "Jugadors que han jugat amb cada equip, per punts de rànquing actuals. PJ: partits individuals jugats amb l'equip, i percentatge de guanyats.",
     moreMatches: (n) => `Mostra ${n} ${n === 1 ? "partit" : "partits"} més`, byRound: "Jornada a jornada",
     byRoundNote: "Partits individuals de cada jugador, sense els dobles.",
     noNext: "No hi ha partits pendents al calendari.", noResults: "Encara no hi ha resultats.", noPlayers: "Encara no hi ha jugadors al rànquing amb aquest equip.",
@@ -46,6 +52,12 @@ const TEXTS = {
   },
   es: {
     lightTheme: ["☀", "Tema claro"], darkTheme: ["☾", "Tema oscuro"],
+    home: "Inicio", me: "Soy yo", markMe: "Marca a este jugador como tú. La web se abrirá en tu página.", unmarkMe: "Deja de marcar a este jugador como tú",
+    hint: "¿Eres jugador? Abre tu perfil y toca «Soy yo» para tener tu página de inicio.",
+    yourTeam: "Tu equipo", yourGroups: "Tus grupos", otherTeams: "Tus otros equipos", yourRanking: "Tu ranking", profile: "Perfil completo",
+    nextMatch: "Próximo partido", latest: "Últimos resultados", yourMatches: "Tus partidos", didNotPlay: "No jugaste.",
+    following: "Sigues", followHint: "Toca ☆ en un jugador o un equipo para verlo aquí.",
+    notInRanking: "No apareces en el ranking de esta temporada.", showSeason: (s) => `Muestra la temporada ${s}`,
     title: "Ranking de veteranos", season: "Temporada", onlyChanged: "Solo con cambios",
     search: "Busca por nombre, licencia o equipo", updated: "Actualizado el", comparedWith: "Cambios desde el",
     noComparison: "Los cambios semanales se muestran cuando hay rankings de dos semanas distintas",
@@ -71,7 +83,7 @@ const TEXTS = {
     ownPoints: (n) => `Sus puntos: ${n}`, wins: "Ganados", losses: "Perdidos", browseMatches: "Usa las flechas para recorrer los partidos.",
     closeness: "Partidos ajustados", closenessNote: "Partidos individuales según el resultado, de victoria clara a derrota clara.",
     nextRival: "Próximo rival", compare: "Compara los equipos", atHome: "En casa", away: "Fuera", previous: "Enfrentamientos anteriores",
-    nextRivalNote: "Jugadores que han jugado con cada equipo, por puntos de ranking actuales. PJ: partidos individuales jugados con el equipo.",
+    nextRivalNote: "Jugadores que han jugado con cada equipo, por puntos de ranking actuales. PJ: partidos individuales jugados con el equipo, y porcentaje de ganados.",
     moreMatches: (n) => `Muestra ${n} ${n === 1 ? "partido" : "partidos"} más`, byRound: "Jornada a jornada",
     byRoundNote: "Partidos individuales de cada jugador, sin los dobles.",
     noNext: "No hay partidos pendientes en el calendario.", noResults: "Todavía no hay resultados.", noPlayers: "Todavía no hay jugadores en el ranking con este equipo.",
@@ -98,6 +110,8 @@ const preferences = {};
 function loadPreferences() {
   preferences.lang = localStorage.getItem("lang") || "ca";
   preferences.followed = new Set(JSON.parse(localStorage.getItem("followed") || "[]"));
+  preferences.me = localStorage.getItem("me"); // a licence
+  preferences.teams = JSON.parse(localStorage.getItem("teams") || "{}"); // { season: [team key, ...] }
 }
 loadPreferences();
 
@@ -110,6 +124,32 @@ function toggleFollowed(id) {
   preferences.followed.delete(id) || preferences.followed.add(id);
   localStorage.setItem("followed", JSON.stringify([...preferences.followed]));
 }
+
+function toggleMe(id) {
+  preferences.me = preferences.me === id ? null : id;
+  if (preferences.me) localStorage.setItem("me", id);
+  else localStorage.removeItem("me");
+}
+
+// A team is a name within a division, and its star only counts for one season.
+const teamKey = (division, name) => `${division}|${name}`;
+const followedTeams = (season) => preferences.teams[season] || [];
+function toggleTeam(season, key) {
+  const teams = followedTeams(season);
+  preferences.teams[season] = teams.includes(key) ? teams.filter((k) => k !== key) : [...teams, key];
+  localStorage.setItem("teams", JSON.stringify(preferences.teams));
+}
+
+// The teams the reader has played for in a season, most matches first.
+function myTeams(ranking) {
+  const teams = new Map();
+  for (const { division, club, played } of ranking?.players.find((p) => p.id === preferences.me)?.teams || []) {
+    const key = teamKey(division, club);
+    teams.set(key, { key, division, name: club, played: played + (teams.get(key)?.played || 0) });
+  }
+  return [...teams.values()].sort((a, b) => b.played - a.played);
+}
+const favouriteTeams = (season, ranking) => new Set([...myTeams(ranking).map((team) => team.key), ...followedTeams(season)]);
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const percent = (won, lost) => (won + lost ? Math.round((100 * won) / (won + lost)) : 0);
@@ -126,6 +166,7 @@ function renderTexts() {
   for (const button of document.querySelectorAll("[data-lang]")) {
     button.setAttribute("aria-pressed", button.dataset.lang === preferences.lang);
   }
+  document.querySelector('nav [data-t="home"]').hidden = !preferences.me;
   renderThemeSwitch();
   return t;
 }
@@ -152,9 +193,31 @@ const abbreviations = (t, keys) => `<details class="help"><summary>${t.abbreviat
 const teamUrl = (season, division, name) => `team.html?${new URLSearchParams({ season, division, name })}`;
 const teamLink = (season, division, name) => `<a href="${escapeHtml(teamUrl(season, division, name))}">${escapeHtml(name)}</a>`;
 
+const change = (n) => `<span class="${tone(n)}">${signed(n)}</span>`;
+const move = (n) => (n ? ` <span class="${tone(n)}">${n > 0 ? "▲" : "▼"}${Math.abs(n)}</span>` : "");
+function playerStats(player, compared, t) {
+  const [played, won] = ["played", "won"].map((field) => player.teams.reduce((total, team) => total + team[field], 0));
+  const stats = [
+    [t.position[1], player.position + move(player.week?.position)],
+    [t.points[1], player.points],
+    ...(compared && player.week ? [[t.thisWeek, change(player.week.points)]] : []),
+    [t.thisSeason, change(player.points - player.initial)],
+    [t.won[1], `${won} / ${played} <small class="muted">${percent(won, played - won)}%</small>`],
+  ];
+  return stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
+}
+
+function renderStar(button, followed, name, t) {
+  button.textContent = followed ? "★" : "☆";
+  button.setAttribute("aria-pressed", followed);
+  button.title = followed ? t.unfollow : t.follow;
+  button.setAttribute("aria-label", `${button.title}: ${name}`);
+}
+
+const playerLink = (season, player) => `<a${player.id === preferences.me ? ' class="me"' : ""} href="player.html?season=${season}&id=${player.id}">${escapeHtml(player.name)}</a>`;
 // Players in reports are licences, or names when they are not in the ranking.
 const playerLinks = (players, season, names, points) => players.map((p) => (names.has(p)
-  ? `<a href="player.html?season=${season}&id=${p}">${escapeHtml(names.get(p))}</a>${points ? ` <span class="rating">${points.get(p)}</span>` : ""}`
+  ? `${playerLink(season, { id: p, name: names.get(p) })}${points ? ` <span class="rating">${points.get(p)}</span>` : ""}`
   : escapeHtml(p))).join(" / ");
 const gamesWon = (games) => [games.filter(([h, a]) => h > a).length, games.filter(([h, a]) => a > h).length];
 const gameScores = (games) => games.map((game) => `<span class="nowrap">${game.join("–")}</span>`).join(", ");

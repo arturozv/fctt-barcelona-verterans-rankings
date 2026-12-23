@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<title>Rànquing de veterans</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script>if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<script src="common.js" defer></script>
+<script src="matches.js" defer></script>
+<script src="home.js" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <nav>
+      <a href="home.html" aria-current="page" data-t="home" hidden></a>
+      <a href="index.html" data-t="ranking"></a>
+      <a href="league.html" data-t="league"></a>
+    </nav>
+    <h1 id="heading"></h1>
+    <p id="status" role="status"></p>
+  </div>
+  <div class="settings">
+    <label><span data-t="season"></span> <select id="season"></select></label>
+    <div class="languages" role="group" aria-label="Idioma">
+      <button type="button" data-lang="ca" lang="ca">Català</button>
+      <button type="button" data-lang="es" lang="es">Castellano</button>
+    </div>
+    <button type="button" id="theme"></button>
+  </div>
+</header>
+<main id="content"></main>
+<footer><span data-t="unofficial"></span> <a id="source" data-t="source"></a> · <a href="https://github.com/arturozv/fctt-barcelona-verterans-rankings/issues" data-t="contact"></a></footer>
+</body>
+</html>

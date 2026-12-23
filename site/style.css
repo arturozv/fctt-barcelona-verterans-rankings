@@ -55,6 +55,10 @@ tr.player:hover { background: var(--soft); }
 .muted, .more { color: var(--muted); }
 .star { width: 32px; height: 30px; font-size: 18px; line-height: 1; color: var(--muted); }
 .star[aria-pressed="true"] { color: var(--star); }
+.toggle { min-height: 38px; margin-top: 8px; padding: 0 14px; border: 1px solid var(--muted); border-radius: 6px; }
+.toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.mine td:not(.points) { background: var(--soft); }
+.mine td a, a.me { color: var(--accent); font-weight: 600; }
 .name a { font-weight: 600; }
 .small-club { display: none; }
 .section td, .empty td { text-align: left; }
@@ -98,6 +102,10 @@ dd > .up, dd > .down, dd > .muted:only-child { font-size: inherit; }
 .teams-legend a { padding: 4px 0; color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }
 .teams-legend .own { font-weight: 600; }
 .tooltip .own { color: var(--text); font-weight: 600; }
+
+/* The reader's own page */
+.own-matches { margin: 6px 0 16px; padding: 0; list-style: none; }
+.own-matches li { padding: 4px 0; }
 
 /* Menu, league and team pages */
 nav { display: flex; gap: 18px; margin-bottom: 8px; }
@@ -157,6 +165,7 @@ td a:hover { color: var(--accent); }
 .rivals li { padding: 2px 0; }
 .rivals .bar { flex: 1; height: 8px; margin-top: 5px; }
 .rivals .muted { font-size: 12px; }
+.rivals .who .muted { min-width: 76px; text-align: right; } /* the same room for every bar */
 .rivals strong { white-space: nowrap; }
 .rivals .who { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
 .rivals a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; overflow-wrap: anywhere; }
@@ -176,7 +185,7 @@ td a:hover { color: var(--accent); }
 .help strong { display: inline-block; min-width: 46px; color: var(--text); }
 .scroll .record { min-width: 120px; }
 /* Links tall enough for a finger; in tables, without making rows taller. */
-h3 a, footer a, header p a, .rivals a { display: inline-block; padding: 4px 0; }
+h3 a, footer a, header p a, .rivals a, .own-matches a, #stats + p a { display: inline-block; padding: 4px 0; }
 td a, .rounds a, .report-toggle { display: inline-block; padding: 4px 0; margin: -4px 0; }
 #matches td.text > .muted { margin-top: 6px; }
 

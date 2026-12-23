@@ -135,6 +135,9 @@ jobs after 60 days without repository activity, so check in the Actions tab that
 Each season is built only from its own data. The weekly change compares the latest snapshot
 with the last one from an earlier calendar week of the same season.
 `player.html` shows one player's points chart and log of changes for the chosen season.
+`home.html` is the reader's own page: their next matches, ranking, group and latest results. It needs them to mark
+themselves on their player page, and then the site's plain address opens it. That choice and the stars are kept
+only in their browser.
 `league.html` shows the standings of every group, or one group with its matches. `team.html` shows one team's
 matches, standings and ranked players. Reports only give names. `build.py` looks them up in
 `data/SEASON/licences.json` (taken by hand from fctt.cat's ranking pages; add misspellings there), then among the

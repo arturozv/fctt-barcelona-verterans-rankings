@@ -25,14 +25,15 @@ function splitMatches(matches) {
 
 const leagueHelp = (t) => abbreviations(t, ["position", "played", "won", "lost", "gamesWon", "gamesLost", "leaguePoints"]);
 
-function standingsTable(group, season, t, current) {
+// `favourites` are the team keys to highlight.
+function standingsTable(group, season, t, { current, favourites } = {}) {
   const columns = [["position", "position"], ["teams", "text"], ["played", ""], ["won", ""], ["lost", ""],
     ["gamesWon", "medium"], ["gamesLost", "medium"], ["leaguePoints", ""]];
   const head = columns.map(([key, css]) => {
     const [short, long] = key === "teams" ? [t.teams, t.teams] : t[key];
     return `<th scope="col" class="${css}" title="${long}">${short}</th>`;
   }).join("");
-  const rows = group.teams.map((team) => `<tr${team.name === current ? ' class="current"' : ""}>
+  const rows = group.teams.map((team) => `<tr class="${team.name === current ? "current" : ""}${favourites?.has(teamKey(group.division, team.name)) ? " mine" : ""}">
     <td class="position">${team.position}</td>
     <td class="text">${team.name === current ? escapeHtml(team.name) : teamLink(season, group.division, team.name)}</td>
     <td>${team.played}</td><td>${team.won}</td><td>${team.lost}</td>
@@ -83,7 +84,6 @@ function matchTable(matches, season, t, { label, team, heading, venues, reports 
 }
 
 const isComparable = (match) => !match.score && match.date >= today() && match.home !== "BYE" && match.away !== "BYE";
-const playerLink = (season, player) => `<a href="player.html?season=${season}&id=${player.id}">${escapeHtml(player.name)}</a>`;
 
 function teamPlayers(ranking, division, name) {
   return ranking.players.flatMap((player) => {
@@ -103,7 +103,7 @@ function comparison(match, played, { season, ranking, reports, names }, t, team 
   return `<div class="rivals">${sides.map(([name, players]) => `<div><h3>${escapeHtml(name)}</h3>${players.length ? `<ul>${players.map((p) => `<li>
       <div class="who">${playerLink(season, p)}<strong>${p.points}</strong></div>
       <div class="who"><div class="bar"><span class="rating-bar" style="width:${(100 * p.points) / most}%"></span></div>
-        <span class="muted nowrap">${p.played} ${t.played[0]}</span></div></li>`).join("")}</ul>` : `<p class="muted">${t.noPlayers}</p>`}</div>`).join("")}</div>
+        <span class="muted nowrap">${p.played} ${t.played[0]} · ${percent(p.won, p.played - p.won)}%</span></div></li>`).join("")}</ul>` : `<p class="muted">${t.noPlayers}</p>`}</div>`).join("")}</div>
     ${previous.length ? `<h3>${t.previous}</h3>${matchTable(previous, season, t, { label: t.previous, team, reports, names })}` : ""}`;
 }
 
@@ -125,11 +125,11 @@ document.addEventListener("click", (event) => {
 
 const resultsUntil = (played, t) => (played.length ? `${t.resultsUntil} ${formatDate(`${played[0].date}T12:00`)}.` : t.noResults);
 
-// Links are only valid within a season, so another season starts at its list of groups.
+// Links are only valid within a season, so another season starts at its list of groups, or at the reader's own page.
 $("season").addEventListener("change", (event) => {
   const season = event.target.value;
   event.target.value = shownSeason; // what the page still shows if the reader comes back
-  location.href = `league.html?season=${season}`;
+  location.href = `${location.pathname.endsWith("home.html") ? "home" : "league"}.html?season=${season}`;
 });
 for (const button of document.querySelectorAll("[data-lang]")) {
   button.addEventListener("click", () => {

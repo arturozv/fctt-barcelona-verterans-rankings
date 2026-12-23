@@ -21,6 +21,11 @@ function render() {
   const { player, season } = data;
   setSeasonLinks(season);
   $("player").hidden = $("follow").hidden = !player;
+  const isMe = preferences.me === id;
+  $("me").hidden = !player && !isMe;
+  $("me").textContent = `${isMe ? "✓ " : ""}${t.me}`;
+  $("me").setAttribute("aria-pressed", isMe);
+  $("me").title = isMe ? t.unmarkMe : t.markMe;
   if (!player) {
     $("status").textContent = t.notInSeason;
     return;
@@ -28,12 +33,8 @@ function render() {
   $("name").textContent = player.name;
   $("status").innerHTML = `${t.licence[1]} ${escapeHtml(id)}<br>${[...player.teams].sort((a, b) => b.played - a.played)
     .map((team) => `${teamLink(season, team.division, team.club)} (${escapeHtml(team.division)})`).join("<br>")}`;
-  const followed = preferences.followed.has(id);
-  $("follow").textContent = followed ? "★" : "☆";
-  $("follow").setAttribute("aria-pressed", followed);
-  $("follow").title = followed ? t.unfollow : t.follow;
-  $("follow").setAttribute("aria-label", `${$("follow").title}: ${player.name}`);
-  renderStats(t);
+  renderStar($("follow"), preferences.followed.has(id), player.name, t);
+  $("stats").innerHTML = playerStats(player, data.compared, t);
   $("evolution").hidden = data.points.length < 2; // one ranking makes no trend
   if (data.points.length > 1) renderChart(t);
   $("analysis").hidden = !data.matches.some(isSingles);
@@ -43,22 +44,6 @@ function render() {
   renderLog(t);
   renderTeams(t);
   $("help").innerHTML = abbreviations(t, ["position", "played", "won", "lost", "gamesWon", "gamesLost", "pct"]);
-}
-
-const change = (n) => `<span class="${tone(n)}">${signed(n)}</span>`;
-const move = (n) => (n ? ` <span class="${tone(n)}">${n > 0 ? "▲" : "▼"}${Math.abs(n)}</span>` : "");
-
-function renderStats(t) {
-  const { player, compared } = data;
-  const { played, won } = data.points.at(-1);
-  const stats = [
-    [t.position[1], player.position + move(player.week?.position)],
-    [t.points[1], player.points],
-    ...(compared && player.week ? [[t.thisWeek, change(player.week.points)]] : []),
-    [t.thisSeason, change(player.points - player.initial)],
-    [t.won[1], `${won} / ${played} <small class="muted">${percent(won, played - won)}%</small>`],
-  ];
-  $("stats").innerHTML = stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
 }
 
 // Return this player's individual matches, latest first, as seen from their side.
@@ -314,6 +299,10 @@ $("season").addEventListener("change", (event) => {
 });
 $("follow").addEventListener("click", () => {
   toggleFollowed(id);
+  render();
+});
+$("me").addEventListener("click", () => {
+  toggleMe(id);
   render();
 });
 for (const button of document.querySelectorAll("[data-lang]")) {

@@ -57,7 +57,7 @@ function cell(p, key, t) {
       return `${p.position}${state.data.comparedWith ? ` <span class="move ${tone(p.move)}">${move}</span>` : ""}`;
     }
     case "name":
-      return `<a class="name" href="player.html?season=${state.data.season}&id=${p.id}">${escapeHtml(p.name)}</a>
+      return `${playerLink(state.data.season, p)}
         <span class="small-club">${escapeHtml(p.club)}${more}</span>`;
     case "club": return teamLink(state.data.season, p.division, p.club) + more;
     case "wonPct": case "gamesPct": return `${p[key]}%`;
@@ -73,7 +73,7 @@ function rows(players, t) {
     const followed = preferences.followed.has(p.id);
     const label = escapeHtml(`${followed ? t.unfollow : t.follow}: ${p.name}`);
     const cells = columns.map(([key, css]) => `<td class="${css} ${key}">${cell(p, key, t)}</td>`).join("");
-    return `<tr class="player"><td><button type="button" class="star" data-follow="${p.id}" aria-pressed="${followed}"
+    return `<tr class="player${p.id === preferences.me ? " mine" : ""}"><td><button type="button" class="star" data-follow="${p.id}" aria-pressed="${followed}"
       aria-label="${label}" title="${label}">${followed ? "★" : "☆"}</button></td>${cells}</tr>`;
   }).join("");
 }
@@ -89,6 +89,7 @@ function render() {
   $("status").textContent = `${t.updated} ${formatDate(updated)}. ${comparedWith ? `${t.comparedWith} ${formatDate(comparedWith)}` : t.noComparison}.`;
   setSeasonLinks(season);
   $("changed-filter").hidden = !comparedWith;
+  $("hint").hidden = Boolean(preferences.me);
 
   const columns = visibleColumns();
   const open = $("help").firstElementChild?.open;

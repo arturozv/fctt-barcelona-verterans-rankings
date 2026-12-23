@@ -9,6 +9,10 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script>if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<script>
+// The site's plain address opens the reader's own page; links to the ranking name it or a season.
+if (localStorage.getItem("me") && !location.search && !location.pathname.endsWith("index.html")) location.replace("home.html");
+</script>
 <script src="common.js" defer></script>
 <script src="app.js" defer></script>
 </head>
@@ -16,7 +20,8 @@
 <header>
   <div>
     <nav>
-      <a href="./" aria-current="page" data-t="ranking"></a>
+      <a href="home.html" data-t="home" hidden></a>
+      <a href="index.html" aria-current="page" data-t="ranking"></a>
       <a href="league.html" data-t="league"></a>
     </nav>
     <h1 data-t="title"></h1>
@@ -37,6 +42,7 @@
     <label id="changed-filter"><input id="changed" type="checkbox"> <span data-t="onlyChanged"></span></label>
     <span id="count" role="status"></span>
   </div>
+  <p id="hint" class="muted" data-t="hint" hidden></p>
   <div id="help"></div>
   <table>
     <thead><tr id="columns"></tr></thead>
