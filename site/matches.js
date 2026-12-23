@@ -44,6 +44,75 @@ function standingsTable(group, season, t, { current, favourites } = {}) {
   return `<div class="scroll"><table class="standings" aria-label="${escapeHtml(`${t.standings}, ${group.division}, ${groupLabel(group, t)}`)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>${notes}`;
 }
 
+// How many of some teams had an outcome, given [teams per outcome].
+const total = (counts) => counts.reduce((sum, n) => sum + n, 0);
+function share(counts, outcome) {
+  const exact = (100 * counts[outcome]) / total(counts);
+  if (exact > 0 && exact < 1) return "&lt;1%";
+  return exact > 99 && exact < 100 ? "&gt;99%" : `${Math.round(exact)}%`;
+}
+
+// Final points that all ended the same way, or nearly, are shown together: "18 or more", "12 or fewer".
+const FINAL_RANGE = { phase1: [18, 12], relegation: [22, 12], promotion: [38, 30] };
+
+function finalChancesTable({ kind, final }, t) {
+  const [high, low] = FINAL_RANGE[kind];
+  const rows = new Map();
+  for (const [points, counts] of final) {
+    const row = Math.max(low, Math.min(high, points));
+    rows.set(row, (rows.get(row) || counts.map(() => 0)).map((n, i) => n + counts[i]));
+  }
+  const label = (points) => (points === high ? t.orMore(points) : points === low ? t.orFewer(points) : points);
+  return `<div class="scroll"><table class="chances" aria-label="${t.finalChances}"><thead><tr><th scope="col" class="text">${t.finalPoints}</th>
+    ${t.chanceOf[kind].map((name) => `<th scope="col">${name}</th>`).join("")}<th scope="col" title="${t.cases[1]}">${t.cases[0]}</th></tr></thead>
+    <tbody>${[...rows].map(([points, counts]) => `<tr><td class="text">${label(points)}</td>
+      ${t.chanceOf[kind].map((_, i) => `<td>${share(counts, i)}</td>`).join("")}<td class="muted">${total(counts)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+const certainty = (chance, points, t) => (chance.out ? t.isOut : chance.guaranteed === null ? t.needsOthers
+  : chance.guaranteed <= points ? t.isGuaranteed : null);
+
+// Every team's chances in a group that is being played.
+function groupChances(group, season, t, favourites) {
+  if (!group.chances) return "";
+  const { kind, teams, final } = group.chances;
+  const names = final ? t.chanceOf[kind] : [];
+  const rows = group.teams.filter((team) => teams[team.name]).map((team) => {
+    const chance = teams[team.name];
+    return `<tr class="${favourites.has(teamKey(group.division, team.name)) ? "mine" : ""}"><td class="text">${teamLink(season, group.division, team.name)}</td>
+      <td class="points">${team.points}</td>${names.map((_, i) => `<td>${chance.now ? share(chance.now, i) : "–"}</td>`).join("")}
+      ${final ? `<td class="medium muted">${chance.now ? total(chance.now) : "–"}</td>` : ""}<td class="certainty">${certainty(chance, team.points, t) || chance.guaranteed}</td></tr>`;
+  }).join("");
+  return `<section><h2>${t.chances}${final ? "" : ` · ${t.chanceOf[kind][0]}`}</h2><p class="muted">${t.chanceRules[kind]}${final ? "" : ` ${t.noChances}`}</p>
+    <div class="columns"><div><div class="scroll"><table class="chances" aria-label="${t.chances}"><thead><tr><th scope="col" class="text">${t.teams}</th><th scope="col" title="${t.leaguePoints[1]}">${t.leaguePoints[0]}</th>
+      ${names.map((name) => `<th scope="col">${name}</th>`).join("")}${final ? `<th scope="col" class="medium" title="${t.cases[1]}">${t.cases[0]}</th>` : ""}<th scope="col">${t.guaranteed}</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+    ${final ? `<div><h3>${t.finalChances}</h3>${finalChancesTable(group.chances, t)}</div>` : ""}</div>
+    ${final ? `<p class="muted">${t.chancesNote}</p>` : ""}</section>`;
+}
+
+// One team's chances in a few words.
+function teamChances(group, name, t) {
+  const chance = group?.chances?.teams[name];
+  if (!chance) return "";
+  const { kind, final } = group.chances;
+  const { points, played } = group.teams.find((team) => team.name === name);
+  const certain = certainty(chance, points, t);
+  const names = t.chanceOf[kind];
+  // Without a chance of staying up, there is still the play-off.
+  const settled = certain === t.isGuaranteed || (chance.out && !(names[1] && chance.now));
+  const notes = [];
+  if (chance.now && !settled) notes.push(t.sameSituation(points, played, total(chance.now)));
+  // The fewest final points within reach that were enough for most teams, and for more than its points now.
+  const rate = (counts) => counts[0] / total(counts);
+  const least = Math.max(0.8, chance.now ? rate(chance.now) : 0);
+  const target = final?.filter(([p, counts]) => p > points && p <= points + 2 * chance.left && rate(counts) > least).at(-1);
+  if (target && certain !== t.isGuaranteed) notes.push(t.withPoints(target[0], share(target[1], 0)));
+  if (!certain) notes.push(t.guaranteedWith(chance.guaranteed));
+  return `<p>${settled ? `${names[0]}: <strong>${certain}</strong>`
+    : chance.now ? names.map((label, i) => `${label}: <strong>${share(chance.now, i)}</strong>`).join(" · ") : names[0]}</p>
+    <p class="muted">${notes.join(" ")} <a href="${escapeHtml(groupUrl(shownSeason, group.id))}">${t.allChances}</a></p>`;
+}
+
 // Matches carry their group in `match.group`. `team` marks whose matches they are;
 // `heading(match)` starts a new section whenever its text changes.
 function matchTable(matches, season, t, { label, team, heading, venues, reports = {}, names, compare } = {}) {

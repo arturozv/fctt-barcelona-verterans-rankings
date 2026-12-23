@@ -139,11 +139,18 @@ with the last one from an earlier calendar week of the same season.
 `home.html` is the reader's own page: their next matches, ranking, group and latest results. It needs them to mark
 themselves on their player page, and then the site's plain address opens it. That choice and the stars are kept
 only in their browser.
-`league.html` shows the standings of every group, or one group with its matches. `team.html` shows one team's
+`league.html` shows the standings of every group, or one group with its matches and each team's chances. `team.html` shows one team's
 matches, standings and ranked players. Reports only give names. `build.py` looks them up in
 `data/SEASON/licences.json` (taken by hand from fctt.cat's ranking pages; add misspellings there), then among the
 team's ranked players, and leaves the name without a link when in doubt. A team is a name within a division, as in the ranking: last season's
 play-offs mix divisions, so there a name can stand for two teams of the same club, and the page says so.
+
+The chances of finishing in the top 4, staying up or being promoted (`collector/chances.py`) are the percentage of teams
+that did it with the same points after the same number of matches. `data/outcomes.json` has those totals for the 2022/23 to
+2025/26 seasons, taken once from the calendars, without any team. It is the only data shared between seasons. "Guaranteed"
+points are calculated from the group's pending matches. The lowest division and the 1a title group have none, because
+their format is different. If the federation changes the
+[competition system](https://www.rtbtt.com/Sistema_competicio_veterans_2627.pdf), review both files.
 
 It is published to GitHub Pages on every push to `main` and whenever the job saves new data.
 

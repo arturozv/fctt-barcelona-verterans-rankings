@@ -32,7 +32,7 @@ function render() {
   $("content").innerHTML = `
     ${nextRival(upcoming, compare, t)}
     ${groups.filter((g) => g.teams.length).map((g) => `<section><h2>${t.standings} · ${escapeHtml(groupLabel(g, t))}</h2>
-      ${standingsTable(g, season, t, { current: teamName, favourites })}</section>`).join("")}
+      ${standingsTable(g, season, t, { current: teamName, favourites })}${g.chances ? `<h3>${t.chances}</h3>${teamChances(g, teamName, t)}` : ""}</section>`).join("")}
     ${groups.some((g) => g.teams.length) ? leagueHelp(t) : ""}
     <section><h2>${t.next}</h2>${next.length ? shortTable(next, season, t, { label: t.next, team: teamName, heading, venues, compare: (m) => (m === upcoming ? "" : compare(m)) }) : `<p class="muted">${t.noNext}</p>`}</section>
     <section><h2>${t.results}</h2>${warning}${played.length ? shortTable(played, season, t, { label: t.results, team: teamName, heading, reports, names }) : `<p class="muted">${t.noResults}</p>`}</section>

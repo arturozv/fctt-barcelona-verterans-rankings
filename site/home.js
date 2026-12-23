@@ -35,7 +35,7 @@ function render() {
     <section><h2>${t.yourRanking}</h2><dl id="stats">${playerStats(player, ranking.comparedWith, t)}</dl>
       <p><a href="player.html?season=${season}&id=${player.id}">${t.profile}</a></p></section>
     <div class="columns">
-      <section>${main.group ? `<h2>${t.standings} · ${groupLink(main.group, t)}</h2>${standingsTable(main.group, season, t, { favourites })}${leagueHelp(t)}` : ""}
+      <section>${main.group ? `<h2>${t.standings} · ${groupLink(main.group, t)}</h2>${standingsTable(main.group, season, t, { favourites })}${main.group.chances ? `<h3>${t.chances}</h3>${teamChances(main.group, main.name, t)}` : ""}${leagueHelp(t)}` : ""}
         ${others.length ? `<h3>${t.otherTeams}</h3><ul class="own-matches">${others.map((team) => teamLine(team, t)).join("")}</ul>` : ""}</section>
       <section><h2>${t.latest}</h2>${latest.map((team) => oneMatch(team, team.results[0], t) + ownMatches(team.results[0], t)).join("") || `<p class="muted">${t.noResults}</p>`}</section>
     </div>

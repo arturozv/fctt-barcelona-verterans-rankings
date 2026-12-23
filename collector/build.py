@@ -3,6 +3,7 @@
 Usage: python collector/build.py [OUTPUT_FOLDER]
 
 Each season is built only from its own data; nothing links two seasons.
+The only exception is chances.py, with overall totals of earlier seasons.
 """
 import csv
 import gzip
@@ -14,6 +15,8 @@ import sys
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+
+from chances import chances
 
 ROOT = Path(__file__).resolve().parent.parent
 # The PDF glues play-off information to some clubs: "TITUS BADALONA1r2aA".
@@ -95,6 +98,10 @@ def build_league(folder):
         venues |= group.pop("venues")  # play-off files lack some that other groups have
         group["division"] = group["division"].removeprefix("Veterans ")
         groups.append({"id": path.stem, **group})
+    lowest = max((group["division"] for group in groups), default=None)
+    for group in groups:
+        if group.get("teams") and group["division"] != lowest and (found := chances(group)):
+            group["chances"] = found
     return {"season": folder.name, "groups": groups, "venues": venues}
 
 

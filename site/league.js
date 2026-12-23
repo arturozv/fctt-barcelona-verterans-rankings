@@ -47,6 +47,7 @@ function renderGroup(group, t) {
   $("content").innerHTML = `<p class="siblings">${siblings.map((g) => (g === group ? `<strong>${escapeHtml(groupLabel(g, t))}</strong>`
     : `<a href="${escapeHtml(groupUrl(data.season, g.id))}">${escapeHtml(groupLabel(g, t))}</a>`)).join(" ")}</p>
     ${group.teams.length ? `<section><h2>${t.standings}</h2>${standingsTable(group, data.season, t, { favourites: favouriteTeams(data.season, data.ranking) })}${leagueHelp(t)}</section>` : ""}
+    ${groupChances(group, data.season, t, favouriteTeams(data.season, data.ranking))}
     <div class="columns">
       <section><h2>${t.next}</h2>${next.length ? matchTable(next, data.season, t, { ...options, label: t.next, compare }) : `<p class="muted">${t.noNext}</p>`}</section>
       <section><h2>${t.results}</h2>${played.length ? matchTable(played, data.season, t, { ...options, label: t.results }) : `<p class="muted">${t.noResults}</p>`}</section>
