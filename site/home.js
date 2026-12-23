@@ -59,6 +59,7 @@ function oneMatch(team, match, t) {
   const { season, venues, reports, names } = data;
   return matchTable([match], season, t, {
     label: match.score ? t.latest : t.nextMatch, team: team.name, reports, names, venues: match.score ? undefined : venues,
+    heading: (m) => groupLink(m.group, t),
     compare: (m) => comparison(m, team.results, data, t, team.name),
   });
 }

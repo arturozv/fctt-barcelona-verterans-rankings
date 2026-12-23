@@ -35,8 +35,9 @@ function render() {
     .map((team) => `${teamLink(season, team.division, team.club)} (${escapeHtml(team.division)})`).join("<br>")}`;
   renderStar($("follow"), preferences.followed.has(id), player.name, t);
   $("stats").innerHTML = playerStats(player, data.compared, t);
-  $("evolution").hidden = data.points.length < 2; // one ranking makes no trend
-  if (data.points.length > 1) renderChart(t);
+  $("record-section").hidden = !data.matches.some(isSingles);
+  renderChart(t);
+  renderRecord(t);
   $("analysis").hidden = !data.matches.some(isSingles);
   renderRivals(t);
   renderCloseness(t);
@@ -293,6 +294,80 @@ function renderChart(t) {
   });
 }
 
+// Singles won and lost so far after each day this player played.
+function renderRecord(t) {
+  const box = $("record");
+  const [width, height] = [box.clientWidth, 260];
+  const days = [{ won: 0, lost: 0 }];
+  for (const { date, games } of data.matches.filter(isSingles).reverse()) {
+    const [won, lost] = gamesWon(games);
+    if (days.at(-1).date !== date) days.push({ ...days.at(-1), date });
+    days.at(-1)[won > lost ? "won" : "lost"] += 1;
+  }
+  const last = days.length - 1;
+  if (!last || !width) {
+    box.innerHTML = "";
+    return;
+  }
+  const edge = { top: 24, right: 44, bottom: 30, left: 44 };
+  const highest = Math.max(days[last].won, days[last].lost);
+  const step = Math.max(1, niceStep(highest));
+  const top = Math.ceil(highest / step) * step;
+  const x = (i) => edge.left + (i / last) * (width - edge.left - edge.right);
+  const y = (n) => edge.top + (1 - n / top) * (height - edge.top - edge.bottom);
+  const label = (day) => shortDate(`${day.date}T12:00`);
+  const lines = [["won", "up"], ["lost", "down"]].map(([key, color]) => ({ key, color: `var(--${color})`, end: y(days[last][key]) }));
+  // Keep the final numbers apart when both are close.
+  const [upper, lower] = [...lines].sort((a, b) => a.end - b.end);
+  const overlap = Math.max(0, 16 - (lower.end - upper.end)) / 2;
+  upper.end -= overlap;
+  lower.end += overlap;
+  const every = Math.ceil(last / ((width - edge.left - edge.right) / 64)); // dates that fit, always with the last
+  const summary = `${t.record}: ${days.slice(1).map((day) => `${label(day)}, ${day.won}–${day.lost}`).join("; ")}. ${t.chartHelp}`;
+  box.innerHTML = `<p class="legend muted">${lines.map(({ key, color }) => `<span><span class="swatch" style="background:${color}"></span> ${key === "won" ? t.wins : t.losses}</span>`).join("")}</p>
+  <svg width="${width}" height="${height}" tabindex="0" role="img" aria-label="${escapeHtml(summary)}">
+    ${Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step).map((v) => `<line class="grid" x1="${edge.left}" x2="${width - edge.right}" y1="${y(v)}" y2="${y(v)}"/>
+      <text x="${edge.left - 10}" y="${y(v)}" dy="0.35em" text-anchor="end">${v}</text>`).join("")}
+    ${days.map((day, i) => (i && (last - i) % every === 0 ? `<text x="${x(i)}" y="${height - 6}" text-anchor="middle">${label(day)}</text>` : "")).join("")}
+    <line class="crosshair" y1="${edge.top}" y2="${height - edge.bottom}" visibility="hidden"/>
+    ${lines.map(({ key, color }) => `<polyline class="line" style="stroke:${color}" points="${days.map((day, i) => `${x(i)},${y(day[key])}`).join(" ")}"/>`).join("")}
+    ${lines.map(({ key, color }) => `<circle style="fill:${color}" cx="${x(last)}" cy="${y(days[last][key])}" r="5"/>`).join("")}
+    ${lines.map(({ key, end }) => `<text class="end" x="${x(last) + 10}" y="${end}" dy="0.35em">${days[last][key]}</text>`).join("")}
+  </svg><div class="tooltip" hidden></div>`;
+
+  const [, svg, tooltip] = box.children;
+  const crosshair = svg.querySelector(".crosshair");
+  let current = last;
+  const show = (i) => {
+    current = Math.max(1, Math.min(i, last));
+    const { won, lost } = days[current];
+    crosshair.setAttribute("visibility", "visible");
+    crosshair.setAttribute("x1", x(current));
+    crosshair.setAttribute("x2", x(current));
+    tooltip.innerHTML = `<strong>${label(days[current])}</strong><div>${t.wins}: ${won}</div><div>${t.losses}: ${lost}</div><div>${percent(won, lost)}% ${t.wins.toLowerCase()}</div>`;
+    tooltip.hidden = false;
+    const left = x(current) > width / 2 ? x(current) - tooltip.offsetWidth - 14 : x(current) + 14;
+    tooltip.style.left = `${Math.max(0, Math.min(left, width - tooltip.offsetWidth))}px`;
+    tooltip.style.top = `${svg.offsetTop || box.firstElementChild.offsetHeight}px`;
+  };
+  const hide = () => {
+    tooltip.hidden = true;
+    crosshair.setAttribute("visibility", "hidden");
+  };
+  const nearest = (event) => show(Math.round(((event.clientX - svg.getBoundingClientRect().left - x(0)) / (x(last) - x(0))) * last));
+  svg.addEventListener("pointermove", nearest);
+  svg.addEventListener("pointerdown", nearest);
+  svg.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && hide());
+  svg.addEventListener("focus", () => show(current));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", (event) => {
+    const next = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 1, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    show(next);
+  });
+}
+
 $("season").addEventListener("change", (event) => {
   history.replaceState(null, "", `?season=${event.target.value}&id=${encodeURIComponent(id)}`);
   showSeason(event.target.value).catch(showError);
@@ -314,7 +389,8 @@ for (const button of document.querySelectorAll("[data-lang]")) {
 let chartWidth = 0;
 new ResizeObserver(([entry]) => {
   if (data?.player && entry.contentRect.width !== chartWidth) {
-    if (data.points.length > 1) renderChart(TEXTS[preferences.lang]);
+    renderChart(TEXTS[preferences.lang]);
+    renderRecord(TEXTS[preferences.lang]);
     renderRivals(TEXTS[preferences.lang]);
   }
   chartWidth = entry.contentRect.width;

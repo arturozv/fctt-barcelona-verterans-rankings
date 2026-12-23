@@ -14,31 +14,41 @@
 </head>
 <body>
 <header>
-  <div>
+  <div class="top">
     <nav>
       <a href="home.html" data-t="home" hidden></a>
       <a href="index.html" data-t="ranking"></a>
       <a href="league.html" data-t="league"></a>
     </nav>
+    <div class="settings">
+      <label><span data-t="season"></span> <select id="season"></select></label>
+      <div class="languages" role="group" aria-label="Idioma">
+        <button type="button" data-lang="ca" lang="ca" title="Català" aria-label="CA, Català">CA</button>
+        <button type="button" data-lang="es" lang="es" title="Castellano" aria-label="ES, Castellano">ES</button>
+      </div>
+      <button type="button" id="theme"></button>
+    </div>
+  </div>
+  <div class="title">
     <h1><button type="button" id="follow" class="star" hidden></button> <span id="name"></span></h1>
     <p id="status" role="status"></p>
     <button type="button" id="me" class="toggle" hidden></button>
   </div>
-  <div class="settings">
-    <label><span data-t="season"></span> <select id="season"></select></label>
-    <div class="languages" role="group" aria-label="Idioma">
-      <button type="button" data-lang="ca" lang="ca">Català</button>
-      <button type="button" data-lang="es" lang="es">Castellano</button>
-    </div>
-    <button type="button" id="theme"></button>
-  </div>
 </header>
 <main id="player" hidden>
   <dl id="stats"></dl>
-  <section id="evolution">
-    <h2 data-t="evolution"></h2>
-    <div id="chart" class="chart"></div>
-  </section>
+  <div class="columns">
+    <section>
+      <h2 data-t="evolution"></h2>
+      <p class="muted" data-t="evolutionNote"></p>
+      <div id="chart" class="chart"></div>
+    </section>
+    <section id="record-section">
+      <h2 data-t="record"></h2>
+      <p class="muted" data-t="recordNote"></p>
+      <div id="record" class="chart"></div>
+    </section>
+  </div>
   <div id="analysis" class="columns" hidden>
     <section>
       <h2 data-t="rivalPoints"></h2>

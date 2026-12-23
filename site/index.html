@@ -18,32 +18,37 @@ if (localStorage.getItem("me") && !location.search && !location.pathname.endsWit
 </head>
 <body>
 <header>
-  <div>
+  <div class="top">
     <nav>
       <a href="home.html" data-t="home" hidden></a>
       <a href="index.html" aria-current="page" data-t="ranking"></a>
       <a href="league.html" data-t="league"></a>
     </nav>
+    <div class="settings">
+      <label><span data-t="season"></span> <select id="season"></select></label>
+      <div class="languages" role="group" aria-label="Idioma">
+        <button type="button" data-lang="ca" lang="ca" title="Català" aria-label="CA, Català">CA</button>
+        <button type="button" data-lang="es" lang="es" title="Castellano" aria-label="ES, Castellano">ES</button>
+      </div>
+      <button type="button" id="theme"></button>
+    </div>
+  </div>
+  <div class="title">
     <h1 data-t="title"></h1>
     <p id="status" role="status"></p>
-  </div>
-  <div class="settings">
-    <label><span data-t="season"></span> <select id="season"></select></label>
-    <div class="languages" role="group" aria-label="Idioma">
-      <button type="button" data-lang="ca" lang="ca">Català</button>
-      <button type="button" data-lang="es" lang="es">Castellano</button>
-    </div>
-    <button type="button" id="theme"></button>
+    <div id="help"></div>
   </div>
 </header>
 <main>
   <div class="filters">
-    <input id="search" type="search" autocomplete="off" spellcheck="false">
-    <label id="changed-filter"><input id="changed" type="checkbox"> <span data-t="onlyChanged"></span></label>
+    <div class="search">
+      <input id="search" type="search" autocomplete="off" spellcheck="false">
+      <button type="button" id="clear" hidden>✕</button>
+    </div>
     <span id="count" role="status"></span>
+    <label id="changed-filter"><input id="changed" type="checkbox"> <span data-t="onlyChanged"></span></label>
   </div>
   <p id="hint" class="muted" data-t="hint" hidden></p>
-  <div id="help"></div>
   <table>
     <thead><tr id="columns"></tr></thead>
     <tbody id="followed"></tbody>

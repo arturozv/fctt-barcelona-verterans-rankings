@@ -15,22 +15,24 @@
 </head>
 <body>
 <header>
-  <div>
+  <div class="top">
     <nav>
       <a href="home.html" data-t="home" hidden></a>
       <a href="index.html" data-t="ranking"></a>
       <a href="league.html" aria-current="page" data-t="league"></a>
     </nav>
+    <div class="settings">
+      <label><span data-t="season"></span> <select id="season"></select></label>
+      <div class="languages" role="group" aria-label="Idioma">
+        <button type="button" data-lang="ca" lang="ca" title="Català" aria-label="CA, Català">CA</button>
+        <button type="button" data-lang="es" lang="es" title="Castellano" aria-label="ES, Castellano">ES</button>
+      </div>
+      <button type="button" id="theme"></button>
+    </div>
+  </div>
+  <div class="title">
     <h1 id="heading"></h1>
     <p id="status" role="status"></p>
-  </div>
-  <div class="settings">
-    <label><span data-t="season"></span> <select id="season"></select></label>
-    <div class="languages" role="group" aria-label="Idioma">
-      <button type="button" data-lang="ca" lang="ca">Català</button>
-      <button type="button" data-lang="es" lang="es">Castellano</button>
-    </div>
-    <button type="button" id="theme"></button>
   </div>
 </header>
 <main id="content"></main>

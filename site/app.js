@@ -83,10 +83,13 @@ function render() {
   document.title = t.title;
   $("search").placeholder = t.search;
   $("search").setAttribute("aria-label", t.search);
+  $("clear").title = t.clear;
+  $("clear").setAttribute("aria-label", t.clear);
+  $("clear").hidden = !$("search").value;
   if (!state.data) return;
 
   const { updated, comparedWith, season } = state.data;
-  $("status").textContent = `${t.updated} ${formatDate(updated)}. ${comparedWith ? `${t.comparedWith} ${formatDate(comparedWith)}` : t.noComparison}.`;
+  $("status").textContent = `${t.updated} ${formatDate(updated)}.${comparedWith ? ` ${t.comparedWith} ${formatDate(comparedWith)}.` : ""}`;
   setSeasonLinks(season);
   $("changed-filter").hidden = !comparedWith;
   $("hint").hidden = Boolean(preferences.me);
@@ -94,7 +97,7 @@ function render() {
   const columns = visibleColumns();
   const open = $("help").firstElementChild?.open;
   $("help").innerHTML = abbreviations(t, ["position", "licence", "played", "won", "lost", "gamesWon", "gamesLost", "pct", "points",
-    ...(comparedWith ? ["week"] : []), "initial", "difference"]);
+    ...(comparedWith ? ["week"] : []), "initial", "difference"], comparedWith ? "" : t.noComparison);
   $("help").firstElementChild.open = open;
   document.querySelector("main table").setAttribute("aria-label", t.title);
   $("columns").innerHTML = `<th><span class="visually-hidden">${t.follow}</span></th>${columns.map(([key, css]) => {
@@ -125,6 +128,11 @@ $("season").addEventListener("change", (event) => {
   showSeason(event.target.value).catch(showError);
 });
 $("search").addEventListener("input", render);
+$("clear").addEventListener("click", () => {
+  $("search").value = "";
+  $("search").focus();
+  render();
+});
 $("changed").addEventListener("change", render);
 
 document.addEventListener("click", (event) => {

@@ -2,20 +2,22 @@ const TEXTS = {
   ca: {
     lightTheme: ["☀", "Tema clar"], darkTheme: ["☾", "Tema fosc"],
     home: "Inici", me: "Sóc jo", markMe: "Marca aquest jugador com a tu. La web s'obrirà a la teva pàgina.", unmarkMe: "Deixa de marcar aquest jugador com a tu",
-    hint: "Ets jugador? Obre el teu perfil i toca «Sóc jo» per tenir la teva pàgina d'inici.",
+    hint: "Ets jugador? Toca «Sóc jo» al teu perfil.",
     yourTeam: "El teu equip", yourGroups: "Els teus grups", otherTeams: "Els teus altres equips", yourRanking: "El teu rànquing", profile: "Perfil complet",
     nextMatch: "Proper partit", latest: "Últims resultats", yourMatches: "Els teus partits", didNotPlay: "No hi vas jugar.",
     following: "Segueixes", followHint: "Toca ☆ en un jugador o un equip per veure'l aquí.",
     notInRanking: "No surts al rànquing d'aquesta temporada.", showSeason: (s) => `Mostra la temporada ${s}`,
     title: "Rànquing de veterans", season: "Temporada", onlyChanged: "Només amb canvis",
-    search: "Cerca per nom, llicència o equip", updated: "Actualitzat el", comparedWith: "Canvis des del",
-    noComparison: "Els canvis setmanals es mostren quan hi ha rànquings de dues setmanes diferents",
+    clear: "Esborra la cerca", search: "Nom, llicència o equip", updated: "Actualitzat el", comparedWith: "Canvis des del",
+    noComparison: "Els canvis setmanals es mostren quan hi ha rànquings de dues setmanes diferents.",
     count: (n) => `${n} ${n === 1 ? "jugador" : "jugadors"}`,
     followed: "Jugadors que segueixes", everyone: "Tots els jugadors",
     follow: "Segueix", unfollow: "Deixa de seguir", empty: "No s'ha trobat cap jugador.",
     moreTeams: (n) => `+${n} ${n === 1 ? "equip" : "equips"}`,
     error: "No s'han pogut carregar les dades. Torna-ho a provar més tard.",
     unofficial: "Web no oficial. Dades de la RTBTT.", source: "PDF original", contact: "Contacte",
+    evolutionNote: "La línia de punts va de l'inici de la temporada al primer rànquing que tenim.",
+    record: "Victòries i derrotes", recordNote: "Partits individuals acumulats, segons les actes de la federació. Sense els dobles.",
     evolution: "Evolució dels punts de rànquing", start: "Inici",
     log: "Historial de canvis", teams: "Equips", date: "Data", change: "Canvi", thisWeek: "Aquesta setmana", thisSeason: "Aquesta temporada",
     notInSeason: "Aquest jugador no surt al rànquing d'aquesta temporada.",
@@ -47,26 +49,28 @@ const TEXTS = {
     wonPct: ["%", "Percentatge de partits guanyats"], gamesWon: ["JG", "Jocs guanyats"],
     gamesLost: ["JP", "Jocs perduts"], gamesPct: ["%", "Percentatge de jocs guanyats"],
     points: ["Punts", "Punts de rànquing"], leaguePoints: ["Punts", "Punts de lliga, 2 per victòria"],
-    pct: ["%", "Percentatge de partits o de jocs guanyats"], abbreviations: "Què volen dir les abreviatures?", week: ["Setm.", "Canvi de punts de la setmana"],
+    pct: ["%", "Percentatge de partits o de jocs guanyats"], abbreviations: "Abreviatures", week: ["Setm.", "Canvi de punts de la setmana"],
     initial: ["Ini", "Punts a l'inici de la temporada"], difference: ["Dif", "Canvi des de l'inici de la temporada"],
   },
   es: {
     lightTheme: ["☀", "Tema claro"], darkTheme: ["☾", "Tema oscuro"],
     home: "Inicio", me: "Soy yo", markMe: "Marca a este jugador como tú. La web se abrirá en tu página.", unmarkMe: "Deja de marcar a este jugador como tú",
-    hint: "¿Eres jugador? Abre tu perfil y toca «Soy yo» para tener tu página de inicio.",
+    hint: "¿Eres jugador? Toca «Soy yo» en tu perfil.",
     yourTeam: "Tu equipo", yourGroups: "Tus grupos", otherTeams: "Tus otros equipos", yourRanking: "Tu ranking", profile: "Perfil completo",
     nextMatch: "Próximo partido", latest: "Últimos resultados", yourMatches: "Tus partidos", didNotPlay: "No jugaste.",
     following: "Sigues", followHint: "Toca ☆ en un jugador o un equipo para verlo aquí.",
     notInRanking: "No apareces en el ranking de esta temporada.", showSeason: (s) => `Muestra la temporada ${s}`,
     title: "Ranking de veteranos", season: "Temporada", onlyChanged: "Solo con cambios",
-    search: "Busca por nombre, licencia o equipo", updated: "Actualizado el", comparedWith: "Cambios desde el",
-    noComparison: "Los cambios semanales se muestran cuando hay rankings de dos semanas distintas",
+    clear: "Borra la búsqueda", search: "Nombre, licencia o equipo", updated: "Actualizado el", comparedWith: "Cambios desde el",
+    noComparison: "Los cambios semanales se muestran cuando hay rankings de dos semanas distintas.",
     count: (n) => `${n} ${n === 1 ? "jugador" : "jugadores"}`,
     followed: "Jugadores que sigues", everyone: "Todos los jugadores",
     follow: "Seguir", unfollow: "Dejar de seguir", empty: "No se ha encontrado ningún jugador.",
     moreTeams: (n) => `+${n} ${n === 1 ? "equipo" : "equipos"}`,
     error: "No se han podido cargar los datos. Vuelve a intentarlo más tarde.",
     unofficial: "Web no oficial. Datos de la RTBTT.", source: "PDF original", contact: "Contacto",
+    evolutionNote: "La línea de puntos va del inicio de la temporada al primer ranking que tenemos.",
+    record: "Victorias y derrotas", recordNote: "Partidos individuales acumulados, según las actas de la federación. Sin los dobles.",
     evolution: "Evolución de los puntos de ranking", start: "Inicio",
     log: "Historial de cambios", teams: "Equipos", date: "Fecha", change: "Cambio", thisWeek: "Esta semana", thisSeason: "Esta temporada",
     notInSeason: "Este jugador no aparece en el ranking de esta temporada.",
@@ -98,7 +102,7 @@ const TEXTS = {
     wonPct: ["%", "Porcentaje de partidos ganados"], gamesWon: ["JG", "Juegos ganados"],
     gamesLost: ["JP", "Juegos perdidos"], gamesPct: ["%", "Porcentaje de juegos ganados"],
     points: ["Puntos", "Puntos de ranking"], leaguePoints: ["Puntos", "Puntos de liga, 2 por victoria"],
-    pct: ["%", "Porcentaje de partidos o de juegos ganados"], abbreviations: "¿Qué significan las abreviaturas?", week: ["Sem.", "Cambio de puntos de la semana"],
+    pct: ["%", "Porcentaje de partidos o de juegos ganados"], abbreviations: "Abreviaturas", week: ["Sem.", "Cambio de puntos de la semana"],
     initial: ["Ini", "Puntos al inicio de la temporada"], difference: ["Dif", "Cambio desde el inicio de la temporada"],
   },
 };
@@ -187,8 +191,8 @@ function setTheme(theme) {
 $("theme").addEventListener("click", () => setTheme(isLight() ? "dark" : "light"));
 window.addEventListener("pageshow", (event) => event.persisted && setTheme(localStorage.getItem("theme") || "dark"));
 
-const abbreviations = (t, keys) => `<details class="help"><summary>${t.abbreviations}</summary>
-  <ul>${keys.map((key) => `<li><strong>${t[key][0]}</strong> ${t[key][1]}</li>`).join("")}</ul></details>`;
+const abbreviations = (t, keys, note) => `<details class="help"><summary>${t.abbreviations}</summary>
+  <ul>${keys.map((key) => `<li><strong>${t[key][0]}</strong> ${t[key][1]}</li>`).join("")}</ul>${note ? `<p>${note}</p>` : ""}</details>`;
 
 const teamUrl = (season, division, name) => `team.html?${new URLSearchParams({ season, division, name })}`;
 const teamLink = (season, division, name) => `<a href="${escapeHtml(teamUrl(season, division, name))}">${escapeHtml(name)}</a>`;
