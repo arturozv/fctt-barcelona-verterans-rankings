@@ -5,6 +5,106 @@ changes over the season. Unofficial; data from RTBTT.
 
 **Site:** https://arturozv.github.io/fctt-barcelona-verterans-rankings/
 
+## How the data flows
+
+Sources are only read by the scheduled job. The site is static: visitors' browsers only load files from the site
+itself, never from RTBTT or the federation.
+
+### What goes where
+
+```mermaid
+flowchart TD
+    subgraph sources["Sources"]
+        ranking["RTBTT<br>ranking PDF"]
+        calendar["RTBTT<br>calendar index and group PDFs"]
+        acta["Federation<br>match report PDFs"]
+    end
+
+    subgraph collectors["Collect ranking (GitHub Actions)"]
+        collect["collect.py<br>read and validate"]
+        league["collect_league.py<br>check standings against results"]
+        reports["collect_reports.py<br>check scores against the calendar"]
+    end
+
+    subgraph stored["Stored in the repository when something changes"]
+        snapshots[("data/SEASON/<br>TIMESTAMP.csv.gz")]
+        groups[("data/SEASON/league/<br>GROUP.json")]
+        matches[("data/SEASON/reports/<br>GROUP.json")]
+        licences[("data/SEASON/<br>licences.json")]
+        release[("pdfs-SEASON release<br>original ranking PDFs")]
+    end
+
+    subgraph publish["Publish site (GitHub Actions)"]
+        build["build.py<br>link players, compare weeks"]
+        dist["dist/<br>HTML, CSS, JS and JSON"]
+    end
+
+    ranking --> collect
+    calendar --> league
+    acta --> reports
+    league -->|played matches| reports
+    collect --> release
+    collect --> snapshots
+    league --> groups
+    reports --> matches
+    byhand["Added by hand"] --> licences
+    snapshots --> build
+    groups --> build
+    matches --> build
+    licences --> build
+    build --> dist
+    dist --> pages["GitHub Pages"]
+    pages --> browser["Visitor's browser"]
+```
+
+### When it happens
+
+```mermaid
+sequenceDiagram
+    participant Job as Collect ranking
+    participant RTBTT
+    participant Fed as Federation
+    participant Repo as Repository
+    participant Pub as Publish site
+    participant Pages as GitHub Pages
+    actor Visitor
+
+    Note over Job: 07:23, 11:23, 15:23 and 19:23 UTC,<br/>often later, or started by hand
+    Job->>Repo: Check out code and saved data
+    Job->>RTBTT: Get the ranking PDF
+    RTBTT-->>Job: PDF
+    Job->>Job: Validate, keep if it changed
+    Job->>RTBTT: Get the calendar index and every group PDF
+    RTBTT-->>Job: HTML and PDFs
+    Job->>Job: Validate, keep the groups that changed
+    loop Each played match without a report, 100 at most
+        Job->>Fed: Get the match report, 5 seconds apart
+        Fed-->>Job: PDF
+        Job->>Job: Validate and keep, or retry next run
+    end
+
+    alt Something changed
+        opt New ranking
+            Job->>Repo: Archive the original PDF in the release
+        end
+        Job->>Repo: Commit and push data/
+        Job->>Pub: Start
+        Pub->>Repo: Check out code and data
+        Pub->>Pub: Build dist/
+        Pub->>Pages: Deploy
+    else Nothing changed
+        Note over Job: Ends without a commit
+    end
+
+    Note over Repo,Pub: A push to main by a person<br/>also starts Publish site
+
+    Visitor->>Pages: Open a page
+    Pages-->>Visitor: HTML, CSS, JS and JSON
+    Note over Visitor: Tables and charts are drawn in the browser
+```
+
+A problem in one source makes the job fail, but data collected from the others is still saved and published.
+
 ## Collector
 
 A GitHub Actions job checks the PDF four times a day. When the data has changed it:
@@ -41,7 +141,7 @@ matches, standings and ranked players. Reports only give names. `build.py` looks
 team's ranked players, and leaves the name without a link when in doubt. A team is a name within a division, as in the ranking: last season's
 play-offs mix divisions, so there a name can stand for two teams of the same club, and the page says so.
 
-It is published to GitHub Pages on every push to `main` and after every new snapshot.
+It is published to GitHub Pages on every push to `main` and whenever the job saves new data.
 
 ## Development
 
