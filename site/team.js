@@ -8,7 +8,7 @@ function render() {
   document.title = `${teamName} · ${t.league}`;
   $("heading").textContent = teamName;
   if (!data) return;
-  const { season, groups, players, venues, sharedName } = data;
+  const { season, groups, players, venues, sharedName, reports, names } = data;
   setSeasonLinks(season, `calendaris_${season}.html`);
   if (!groups.length && !players.length) {
     $("status").textContent = t.notInLeague;
@@ -26,7 +26,7 @@ function render() {
     <section><h2>${t.next}</h2>${next.length ? matchTable(next, season, t, { team: teamName, heading, venues }) : `<p class="muted">${t.noNext}</p>`}</section>
     ${groups.filter((g) => g.teams.length).map((g) => `<section><h2>${t.standings} · ${escapeHtml(groupLabel(g, t))}</h2>
       ${standingsTable(g, season, t, teamName)}</section>`).join("")}
-    <section><h2>${t.results}</h2>${warning}${played.length ? matchTable(played, season, t, { team: teamName, heading }) : `<p class="muted">${t.noResults}</p>`}</section>
+    <section><h2>${t.results}</h2>${warning}${played.length ? matchTable(played, season, t, { team: teamName, heading, reports, names }) : `<p class="muted">${t.noResults}</p>`}</section>
     <section><h2>${t.players}</h2>${players.length ? playersTable(players, season, t) : `<p class="muted">${t.noPlayers}</p>`}</section>`;
 }
 
@@ -45,7 +45,7 @@ const hasTeam = (group) => group.teams.some((team) => team.name === teamName)
 renderTexts();
 loadSeasons().then(async (season) => {
   shownSeason = season;
-  const [league, ranking] = await Promise.all([getJson(`${season}-league`), getJson(season)]);
+  const [league, ranking, reports] = await Promise.all([getJson(`${season}-league`), getJson(season), getJson(`${season}-matches`)]);
   const groups = sortGroups(league.groups.filter((g) => g.division === division && hasTeam(g)));
   const players = ranking.players.flatMap((player) => {
     // A player can be listed twice when two teams of a club share a name.
@@ -54,6 +54,7 @@ loadSeasons().then(async (season) => {
     return entries.length ? [{ ...player, played: sum("played"), won: sum("won") }] : [];
   });
   const otherDivisions = league.groups.some((g) => g.division !== division && g.teams.some((team) => team.name === teamName));
-  data = { season, groups, players, venues: league.venues, sharedName: otherDivisions && groups.some((g) => g.phase === 3) };
+  const names = new Map(ranking.players.map((p) => [p.id, p.name]));
+  data = { season, groups, players, reports, names, venues: league.venues, sharedName: otherDivisions && groups.some((g) => g.phase === 3) };
   render();
 }).catch(showError);

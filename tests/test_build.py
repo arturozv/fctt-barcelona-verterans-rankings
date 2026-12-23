@@ -4,11 +4,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "collector"))
 
-from build import CLUB_SUFFIX, build
+from build import CLUB_SUFFIX, build, find_player
 from collect import to_csv
 from parse import FIELDS
 
@@ -90,6 +91,36 @@ class Build(unittest.TestCase):
             "groups": [{"id": "A", "division": '4a "A"', "matches": []}, {"id": "B", "division": '4a "A"', "matches": []}],
             "venues": {"X": "Hall 2627"},
         })
+
+    def test_matches_link_players_by_licence(self):
+        self.snapshot("2627", "2026-12-14T100000", row(1, "10", 100, club="X"), row(2, "20", 90, club="Y"))
+        for folder, content in {
+            "league": {"division": "Veterans 1a", "venues": {}, "matches": [
+                {"id": 1, "home": "X", "away": "Y"}, {"id": 2, "home": "Y", "away": "X"}]},
+            "reports": {"1": [{"home": ["P SURNAME, TEN"], "away": ["OTHER, ANN"], "games": [[11, 5]]},
+                              {"home": ["NICK, NAME"], "away": ["GONE, BOB"], "games": [[11, 9]]}]},
+        }.items():
+            (self.root / "data" / "2627" / folder).mkdir()
+            (self.root / "data" / "2627" / folder / "G.json").write_text(json.dumps(content))
+        # Official licences go first, but only for ranked players.
+        (self.root / "data" / "2627" / "licences.json").write_text(json.dumps({"NICK, NAME": "10", "GONE, BOB": "99"}))
+        with patch("build.find_player", lambda name, team: team[0]["id"] if "TEN" in name else None):
+            build(self.root / "dist", self.root)
+        matches = json.loads((self.root / "dist" / "data" / "2627-matches.json").read_text())
+        self.assertEqual(matches, {"1": [[["10"], ["OTHER, ANN"], [[11, 5]]], [["10"], ["GONE, BOB"], [[11, 9]]]]})
+
+    def test_finds_players_by_name(self):
+        team = [{"id": str(i), "name": name} for i, name in enumerate([
+            "GARCIA Luis", "GARCIA Jose Manuel", "VINUESA G. Victor", "OSUNA Fco. Jose", "EBRI Marc",
+            "DE AMORES Rafael", "JI Michael Xiao", "MARTI Joan", "MARTI Jordi", "VERA Edgardo Oliver"])]
+        for name, found in {
+            "GARCÍA LOPEZ, LUIS": "0", "GARCIA SOLER, JOSE MANUEL": "1", "VINUESA GOMEZ, VICTOR": "2",
+            "OSUNA CRUZ, FRANCISCO JOSE": "3", "EBRI VIDAL, MANEL": None, "DE AMORES FIGUERES, RAFAEL": "5",
+            "JI, MICHAEL XIAO ZHUANG": "6", "MARTÍ PUIG, JORDI": "8", "VERA RODRÍGUEZ, EDGARDO": None,
+            "MARTI PUIG, JAUME": None,  # two candidates
+            "LOPEZ GARCIA, LUIS": None,  # the first surname is another
+        }.items():
+            self.assertEqual(find_player(name, team), found, name)
 
     def test_club_suffix(self):
         for printed, club in {

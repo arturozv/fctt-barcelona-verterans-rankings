@@ -10,6 +10,7 @@ import json
 import re
 import shutil
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -96,6 +97,61 @@ def build_league(folder):
     return {"season": folder.name, "groups": groups, "venues": venues}
 
 
+def _words(text):
+    plain = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).lower()
+    return re.sub("[^a-z]+", " ", plain).replace("fco ", "francisco ").split()
+
+
+def find_player(name, team):
+    """Return who a report's "SURNAMES, NAMES" is among a team's ranked players, or None if in doubt.
+
+    The ranking shortens names: "GARCIA LOPEZ, JOSE MANUEL" may be "GARCIA Jose Manuel" or "GARCIA Jose M.".
+    """
+    surnames, _, given = (_words(part) for part in name.partition(","))
+
+    def fits(player):
+        words = player["name"].split()
+        upper = [word for word in words if word == word.upper() and "." not in word]
+        surname, rest = _words(" ".join(upper)), _words(" ".join(w for w in words if w not in upper))
+        # What is left are the given names and perhaps initials: "VINUESA G. Victor".
+        short, long = sorted([rest, given + surnames[len(surname):]], key=len)
+        return surnames[:len(surname)] == surname and rest and all(
+            any(a.startswith(b) or b.startswith(a) for b in long) for a in short)
+
+    found = [player["id"] for player in team if fits(player)]
+    return found[0] if len(found) == 1 else None
+
+
+def build_matches(folder):
+    """Return the individual matches of each team match: [home players, away players, games].
+
+    Players are given by licence, or by name if they can't be identified in the ranking.
+    """
+    players, teams = load(sorted(folder.glob("*.csv.gz"))[-1]), {}
+    official = folder / "licences.json"
+    licences = json.loads(official.read_text(encoding="utf-8")) if official.exists() else {}
+    for player in players.values():
+        for team in player["teams"]:
+            teams.setdefault((team["division"], team["club"]), []).append(player)
+
+    def identify(name, team):
+        licence = licences.get(name) or find_player(name, team)
+        return licence if licence in players else name
+
+    result = {}
+    for path in sorted((folder / "reports").glob("*.json")):
+        group = json.loads((folder / "league" / path.name).read_text(encoding="utf-8"))
+        division = group["division"].removeprefix("Veterans ")
+        reports = json.loads(path.read_text(encoding="utf-8"))
+        for match in group["matches"]:
+            sides = [(side, teams.get((division, match[side]), [])) for side in ("home", "away")]
+            if report := reports.get(str(match["id"])):
+                result[match["id"]] = [
+                    [*([identify(name, team) for name in single[side]] for side, team in sides), single["games"]]
+                    for single in report]
+    return result
+
+
 def build(output, root=ROOT):
     shutil.copytree(root / "site", output, dirs_exist_ok=True)
     (output / "data").mkdir(exist_ok=True)
@@ -104,6 +160,7 @@ def build(output, root=ROOT):
     files["seasons"] = list(files)
     files |= {f"{folder.name}-history": build_history(folder) for folder in seasons}
     files |= {f"{folder.name}-league": build_league(folder) for folder in seasons}
+    files |= {f"{folder.name}-matches": build_matches(folder) for folder in seasons}
     for name, content in files.items():
         (output / "data" / f"{name}.json").write_text(
             json.dumps(content, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

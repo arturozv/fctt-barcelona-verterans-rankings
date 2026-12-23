@@ -18,10 +18,15 @@ The same job reads every veterans group listed in the
 standings match its results. These PDFs also contain delegates' phone numbers and emails, so they are not archived
 and must never be added to the repository; the test fixtures only include the match pages.
 
+Then it downloads the federation's match report ("acta") of each played match, once, and keeps who played whom
+and every game score in `data/SEASON/reports/GROUP.json`. A report is only saved if its scores add up and it
+matches the calendar. Downloads are five seconds apart and at most 100 per run, because the federation's service
+is limited: don't speed this up. Report numbers are the calendar's plus an offset, set in `collector/collect_reports.py`.
+
 If a PDF fails validation, the job fails and keeps the data it already had for it.
 `TIMESTAMP` is the "Actualitzat" time printed in the PDF (Barcelona time).
 
-Every new season, update `SEASON` in `.github/workflows/collect.yml`. GitHub pauses scheduled
+Every new season, update `SEASON` in `.github/workflows/collect.yml` and add its offset to `OFFSETS`. GitHub pauses scheduled
 jobs after 60 days without repository activity, so check in the Actions tab that "Collect ranking" is still enabled.
 
 ## Site
@@ -31,7 +36,9 @@ Each season is built only from its own data. The weekly change compares the late
 with the last one from an earlier calendar week of the same season.
 `player.html` shows one player's points chart and log of changes for the chosen season.
 `league.html` shows the standings of every group, or one group with its matches. `team.html` shows one team's
-matches, standings and ranked players. A team is a name within a division, as in the ranking: last season's
+matches, standings and ranked players. Reports only give names. `build.py` looks them up in
+`data/SEASON/licences.json` (taken by hand from fctt.cat's ranking pages; add misspellings there), then among the
+team's ranked players, and leaves the name without a link when in doubt. A team is a name within a division, as in the ranking: last season's
 play-offs mix divisions, so there a name can stand for two teams of the same club, and the page says so.
 
 It is published to GitHub Pages on every push to `main` and after every new snapshot.
@@ -44,6 +51,7 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python collector/collect.py 2627
 .venv/bin/python collector/collect_league.py 2627
+.venv/bin/python collector/collect_reports.py 2627
 .venv/bin/python collector/build.py
 python3 -m http.server -d dist
 ```

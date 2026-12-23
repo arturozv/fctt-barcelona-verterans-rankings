@@ -17,6 +17,9 @@ const TEXTS = {
     chartHelp: "Fes servir les fletxes per recórrer les dates.",
     ranking: "Rànquing", league: "Lliga", group: "Grup", phase: (n) => `${n}a fase`, round: "Jornada", standings: "Classificació",
     next: "Propers partits", results: "Resultats", players: "Jugadors", resultsUntil: "Resultats fins al",
+    matches: "Partits", opponent: "Rival", result: "Resultat", games: "Jocs", doublesWith: "Dobles amb",
+    showMatches: "Mostra els partits individuals", noReports: "No hi ha partits individuals d'aquesta temporada.",
+    matchesNote: "Segons les actes de la federació. Els dobles no compten per al rànquing.",
     noNext: "No hi ha partits pendents al calendari.", noResults: "Encara no hi ha resultats.", noPlayers: "Encara no hi ha jugadors al rànquing amb aquest equip.",
     noResult: "Sense resultat", fieldChange: "Canvi de camp", win: ["G", "Guanyat"], loss: ["P", "Perdut"], leagueSource: "Calendaris originals",
     adjustment: (n) => `Inclou un ajust de ${n} punts`,
@@ -49,6 +52,9 @@ const TEXTS = {
     chartHelp: "Usa las flechas para recorrer las fechas.",
     ranking: "Ranking", league: "Liga", group: "Grupo", phase: (n) => `${n}ª fase`, round: "Jornada", standings: "Clasificación",
     next: "Próximos partidos", results: "Resultados", players: "Jugadores", resultsUntil: "Resultados hasta el",
+    matches: "Partidos", opponent: "Rival", result: "Resultado", games: "Juegos", doublesWith: "Dobles con",
+    showMatches: "Muestra los partidos individuales", noReports: "No hay partidos individuales de esta temporada.",
+    matchesNote: "Según las actas de la federación. Los dobles no cuentan para el ranking.",
     noNext: "No hay partidos pendientes en el calendario.", noResults: "Todavía no hay resultados.", noPlayers: "Todavía no hay jugadores en el ranking con este equipo.",
     noResult: "Sin resultado", fieldChange: "Cambio de campo", win: ["G", "Ganado"], loss: ["P", "Perdido"], leagueSource: "Calendarios originales",
     adjustment: (n) => `Incluye un ajuste de ${n} puntos`,
@@ -105,6 +111,12 @@ function renderTexts() {
 
 const teamUrl = (season, division, name) => `team.html?${new URLSearchParams({ season, division, name })}`;
 const teamLink = (season, division, name) => `<a href="${escapeHtml(teamUrl(season, division, name))}">${escapeHtml(name)}</a>`;
+
+// Players in reports are licences, or names when they are not in the ranking.
+const playerLinks = (players, season, names) => players.map((p) => (names.has(p)
+  ? `<a href="player.html?season=${season}&id=${p}">${escapeHtml(names.get(p))}</a>` : escapeHtml(p))).join(" / ");
+const gamesWon = (games) => [games.filter(([h, a]) => h > a).length, games.filter(([h, a]) => a > h).length];
+const gameScores = (games) => games.map((game) => `<span class="nowrap">${game.join("–")}</span>`).join(", ");
 
 // Point the menu to the season being shown, and the footer to its original data.
 function setSeasonLinks(season, source = `lligues${season}/ranquing/absolut_veterans.pdf`) {

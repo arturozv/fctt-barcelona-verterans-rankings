@@ -115,6 +115,17 @@ td a:hover { color: var(--accent); }
 .matches tr:has(+ .venue) td { border-bottom: 0; padding-bottom: 0; }
 .scroll .matches .venue td { width: auto; padding-top: 2px; }
 
+.report-toggle { font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
+.report-toggle::after { content: " ▾"; font-weight: 400; }
+.report-toggle[aria-expanded="true"]::after { content: " ▴"; }
+.scroll .matches .report > td { width: auto; padding: 0 0 10px; background: var(--soft); }
+.report table { min-width: 100%; }
+.report tr:last-child td { border-bottom: 0; }
+#matches .score { font-weight: 600; }
+#matches .muted, #matches td.when { font-size: 13px; }
+.nowrap, .scroll .roster td.when { white-space: nowrap; }
+.narrow { display: none; }
+
 @media (max-width: 1000px) { .wide { display: none; } }
 @media (max-width: 860px) {
   body { padding: 0 10px 24px; }
@@ -130,6 +141,7 @@ td a:hover { color: var(--accent); }
   tr.detail > td { padding-left: 10px; }
   .scroll th, .scroll td { padding: 7px 5px; }
   .time { display: block; }
+  .narrow { display: block; }
   .matches td { overflow-wrap: anywhere; }
   .detail th, .detail td { padding-right: 7px; font-size: 13px; }
 }

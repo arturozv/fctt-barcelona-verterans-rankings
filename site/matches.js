@@ -43,7 +43,7 @@ function standingsTable(group, season, t, current) {
 
 // Matches carry their group in `match.group`. `team` marks whose matches they are;
 // `heading(match)` starts a new section whenever its text changes.
-function matchTable(matches, season, t, { team, heading, venues } = {}) {
+function matchTable(matches, season, t, { team, heading, venues, reports = {}, names } = {}) {
   const name = (match, side) => {
     const own = match[side];
     if (own === "BYE" || own === team) return escapeHtml(own);
@@ -52,10 +52,11 @@ function matchTable(matches, season, t, { team, heading, venues } = {}) {
   const result = (match) => {
     if (!match.score) return match.date < today() ? `<span class="muted">${t.noResult}</span>` : "–";
     const [home, away] = match.score;
-    if (!team) return `${home}–${away}`;
+    const score = reports[match.id] ? `<button type="button" class="report-toggle" aria-expanded="false" title="${t.showMatches}">${home}–${away}</button>` : `${home}–${away}`;
+    if (!team) return score;
     const won = match.home === team ? home > away : away > home;
     const [letter, label] = won ? t.win : t.loss;
-    return `${home}–${away} <span class="${won ? "up" : "down"}" title="${label}">${letter}</span>`;
+    return `${score} <span class="${won ? "up" : "down"}" title="${label}">${letter}</span>`;
   };
   let section;
   return `<div class="scroll"><table class="matches"><tbody>${matches.map((match) => {
@@ -71,9 +72,26 @@ function matchTable(matches, season, t, { team, heading, venues } = {}) {
       <td class="home${home > away ? " winner" : ""}">${name(match, "home")}</td>
       <td class="score">${result(match)}${note ? `<div class="muted">${escapeHtml(note)}</div>` : ""}</td>
       <td class="text${away > home ? " winner" : ""}">${name(match, "away")}</td></tr>
+      ${reports[match.id] ? reportRow(reports[match.id], season, names) : ""}
       ${venue ? `<tr class="venue"><td></td><td colspan="3" class="text muted">${escapeHtml(venue)}</td></tr>` : ""}`;
   }).join("")}</tbody></table></div>`;
 }
+
+function reportRow(singles, season, names) {
+  return `<tr class="report" hidden><td colspan="4"><table>${singles.map(([home, away, games]) => {
+    const [h, a] = gamesWon(games);
+    return `<tr><td class="home${h > a ? " winner" : ""}">${playerLinks(home, season, names)}</td><td class="score">${h}–${a}</td>
+      <td class="text${a > h ? " winner" : ""}">${playerLinks(away, season, names)}<div class="muted">${gameScores(games)}</div></td></tr>`;
+  }).join("")}</table></td></tr>`;
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest(".report-toggle");
+  if (!button) return;
+  const row = button.closest("tr").nextElementSibling;
+  row.hidden = !row.hidden;
+  button.setAttribute("aria-expanded", !row.hidden);
+});
 
 const resultsUntil = (played, t) => (played.length ? `${t.resultsUntil} ${formatDate(`${played[0].date}T12:00`)}.` : t.noResults);
 

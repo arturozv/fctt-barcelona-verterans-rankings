@@ -18,7 +18,7 @@ env:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -29,6 +29,8 @@ jobs:
       - run: python collector/collect.py "$SEASON"
       # A problem in one source must not stop the other from being saved.
       - run: python collector/collect_league.py "$SEASON"
+        if: ${{ !cancelled() }}
+      - run: python collector/collect_reports.py "$SEASON"
         if: ${{ !cancelled() }}
 
       # Archive the PDF before committing: if this fails, the next run retries.

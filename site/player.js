@@ -1,13 +1,15 @@
 const id = params.get("id");
-let data = null; // { player, points: [{ date, points, position, played, won }] } for the chosen season
+let data = null; // { player, points: [{ date, points, position, played, won }], matches, names } for the chosen season
 
 async function showSeason(season) {
-  const [ranking, history] = await Promise.all([getJson(season), getJson(`${season}-history`)]);
+  const [ranking, history, league, reports] = await Promise.all(
+    ["", "-history", "-league", "-matches"].map((name) => getJson(season + name)));
   if ($("season").value !== season) return; // another season was chosen meanwhile
   const player = ranking.players.find((p) => p.id === id);
   const points = (history.players[id] || []).flatMap((row, i) => (row
     ? [{ date: history.dates[i], points: row[0], position: row[1], played: row[2], won: row[3] }] : []));
-  data = { season, player, points, compared: Boolean(ranking.comparedWith) };
+  const names = new Map(ranking.players.map((p) => [p.id, p.name]));
+  data = { season, player, points, names, matches: findMatches(league, reports), hasReports: Object.keys(reports).length > 0, compared: Boolean(ranking.comparedWith) };
   render();
 }
 
@@ -31,6 +33,7 @@ function render() {
   $("follow").setAttribute("aria-label", `${$("follow").title}: ${player.name}`);
   renderStats(t);
   renderChart(t);
+  renderMatches(t);
   renderLog(t);
   renderTeams(t);
 }
@@ -49,6 +52,41 @@ function renderStats(t) {
     [t.won[1], `${won} / ${played} <small class="muted">${percent(won, played - won)}%</small>`],
   ];
   $("stats").innerHTML = stats.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
+}
+
+// Return this player's individual matches, latest first, as seen from their side.
+function findMatches(league, reports) {
+  return league.groups.flatMap((group) => group.matches.flatMap((match) => (reports[match.id] || [])
+    .filter(([home, away]) => home.includes(id) || away.includes(id))
+    .map(([home, away, games]) => {
+      const atHome = home.includes(id);
+      return {
+        date: match.date, division: group.division, team: atHome ? match.away : match.home,
+        partner: (atHome ? home : away).filter((p) => p !== id), opponents: atHome ? away : home,
+        games: atHome ? games : games.map(([h, a]) => [a, h]),
+      };
+    }))).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function renderMatches(t) {
+  const { matches, season, names, hasReports } = data;
+  if (!matches.length) {
+    $("matches").innerHTML = `<p class="muted">${hasReports ? t.noResults : t.noReports}</p>`;
+    return;
+  }
+  $("matches").innerHTML = `<p class="muted">${t.matchesNote}</p><div class="scroll"><table class="roster">
+    <thead><tr><th scope="col" class="text">${t.date}</th><th scope="col" class="text">${t.opponent}</th>
+      <th scope="col">${t.result}</th><th scope="col" class="text medium">${t.games}</th></tr></thead>
+    <tbody>${matches.map((m) => {
+      const [won, lost] = gamesWon(m.games);
+      const [letter, label] = won > lost ? t.win : t.loss;
+      return `<tr><td class="text when">${shortDate(`${m.date}T12:00`)}</td>
+        <td class="text">${playerLinks(m.opponents, season, names)}
+          <div class="muted">${teamLink(season, m.division, m.team)}${m.partner.length ? ` · ${t.doublesWith} ${playerLinks(m.partner, season, names)}` : ""}</div>
+          <div class="muted narrow">${gameScores(m.games)}</div></td>
+        <td class="score">${won}–${lost} <span class="${won > lost ? "up" : "down"}" title="${label}">${letter}</span></td>
+        <td class="text medium">${gameScores(m.games)}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
 }
 
 function renderLog(t) {

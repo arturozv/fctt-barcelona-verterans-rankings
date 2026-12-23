@@ -32,7 +32,7 @@ function renderGroup(group, t) {
   $("heading").textContent = title;
   $("status").textContent = resultsUntil(played, t);
   const siblings = data.groups.filter((g) => g.division === group.division);
-  const options = { heading: (m) => escapeHtml(roundLabel(group, m.round, t)) };
+  const options = { reports: data.reports, names: data.names, heading: (m) => escapeHtml(roundLabel(group, m.round, t)) };
   // Keep each round together even if one of its matches was moved.
   next.sort((a, b) => a.round - b.round);
   played.sort((a, b) => b.round - a.round);
@@ -49,6 +49,10 @@ renderTexts();
 loadSeasons().then(async (season) => {
   shownSeason = season;
   data = await getJson(`${season}-league`);
+  if (groupId) {
+    const [reports, ranking] = await Promise.all([getJson(`${season}-matches`), getJson(season)]);
+    Object.assign(data, { reports, names: new Map(ranking.players.map((p) => [p.id, p.name])) });
+  }
   sortGroups(data.groups);
   render();
 }).catch(showError);
