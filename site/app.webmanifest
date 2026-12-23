@@ -1,0 +1,9 @@
+{
+  "name": "Rànquing de veterans",
+  "short_name": "Veterans",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#17171b",
+  "theme_color": "#17171b",
+  "icons": [{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

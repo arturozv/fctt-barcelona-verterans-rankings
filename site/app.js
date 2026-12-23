@@ -13,7 +13,6 @@ const state = {
   data: null,
 };
 
-const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 // Flatten a player into one value per column, adding up all their teams.
 function prepare(player) {
   const sum = (field) => player.teams.reduce((total, team) => total + team[field], 0);

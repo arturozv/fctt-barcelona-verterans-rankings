@@ -10,7 +10,7 @@ async function showSeason(season) {
     ? [{ date: history.dates[i], points: row[0], position: row[1], played: row[2], won: row[3] }] : []));
   const names = new Map(ranking.players.map((p) => [p.id, p.name]));
   const ratings = new Map(ranking.players.map((p) => [p.id, p.points]));
-  data = { season, player, points, names, ratings, matches: findMatches(league, reports), hasReports: Object.keys(reports).length > 0, compared: Boolean(ranking.comparedWith) };
+  data = { season, player, players: ranking.players, points, names, ratings, matches: findMatches(league, reports), hasReports: Object.keys(reports).length > 0, compared: Boolean(ranking.comparedWith) };
   render();
 }
 
@@ -38,7 +38,11 @@ function render() {
   $("record-section").hidden = !data.matches.some(isSingles);
   renderChart(t);
   renderRecord(t);
-  $("analysis").hidden = !data.matches.some(isSingles);
+  $("analysis").hidden = $("form-section").hidden = !data.matches.some(isSingles);
+  renderStanding(t);
+  renderForm(t);
+  renderSplits(t);
+  renderBestWins(t);
   renderRivals(t);
   renderCloseness(t);
   renderMatches(t);
@@ -55,7 +59,7 @@ function findMatches(league, reports) {
     .map(([home, away, games]) => {
       const atHome = home.includes(id);
       return {
-        date: match.date, division: group.division, team: atHome ? match.away : match.home,
+        date: match.date, atHome, division: group.division, team: atHome ? match.away : match.home,
         partner: (atHome ? home : away).filter((p) => p !== id), opponents: atHome ? away : home,
         games: atHome ? games : games.map(([h, a]) => [a, h]),
       };
@@ -154,6 +158,65 @@ function renderRivals(t) {
   });
 }
 
+// Every player of the main team's division by ranking points.
+function renderStanding(t) {
+  const { player, players } = data;
+  const [{ division }] = [...player.teams].sort((a, b) => b.played - a.played);
+  const rivals = players.filter((p) => p.teams.some((team) => team.division === division));
+  const place = rivals.filter((p) => p.points > player.points).length + 1;
+  $("standing-note").textContent = t.standingNote(place, rivals.length, `Veterans ${division}`);
+  // This player goes at the bottom of its column, where it is easy to find.
+  $("standing").innerHTML = dotStacks([player, ...rivals.filter((p) => p !== player)].map((p) => ({
+    value: p.points, tip: `${p.name} · ${p.points}`, css: p === player ? "own" : "" })), `${t.standing}: ${$("standing-note").textContent}`);
+}
+
+const wonMatch = (match) => {
+  const [won, lost] = gamesWon(match.games);
+  return won > lost;
+};
+const playerName = (p) => data.names.get(p) || p;
+
+// The last singles matches, oldest first, and the current streak.
+function renderForm(t) {
+  const latest = data.matches.filter(isSingles);
+  if (!latest.length) return;
+  const last = wonMatch(latest[0]);
+  const end = latest.findIndex((m) => wonMatch(m) !== last);
+  const recent = latest.slice(0, 10).reverse();
+  const won = recent.filter(wonMatch).length;
+  $("form-note").textContent = `${t.formNote(won, recent.length)} ${t.streak(end < 0 ? latest.length : end, last)}`;
+  $("form").innerHTML = `<ol class="form-strip">${recent.map((m) => {
+    const [letter, label] = wonMatch(m) ? t.win : t.loss;
+    return `<li class="${wonMatch(m) ? "won" : "lost"}"><span title="${label}">${letter}</span>
+      <small>${gamesWon(m.games).join("–")}</small><span class="visually-hidden">${escapeHtml(playerName(m.opponents[0]))}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+// Win rates at home, away and by the rival's strength.
+function renderSplits(t) {
+  const { player, ratings } = data;
+  const singles = data.matches.filter(isSingles);
+  const rated = singles.filter((m) => ratings.has(m.opponents[0]));
+  const stronger = (m) => ratings.get(m.opponents[0]) > player.points;
+  const rows = [[t.atHome, singles.filter((m) => m.atHome)], [t.away, singles.filter((m) => !m.atHome)],
+    [t.stronger, rated.filter(stronger)], [t.weaker, rated.filter((m) => !stronger(m))]];
+  $("splits").innerHTML = rows.map(([label, list]) => {
+    const won = list.filter(wonMatch).length;
+    const lost = list.length - won;
+    const part = (count, css) => (count ? `<span class="${css}" style="width:${(100 * count) / list.length}%"></span>` : "");
+    return `<span>${label}</span><div class="bar">${part(won, "won")}${part(lost, "lost")}</div>
+      <span>${list.length ? `<strong>${percent(won, lost)}%</strong> <span class="muted">${won} / ${list.length}</span>` : "–"}</span>`;
+  }).join("");
+}
+
+function renderBestWins(t) {
+  const { season, names, ratings } = data;
+  const best = data.matches.filter((m) => isSingles(m) && wonMatch(m) && ratings.has(m.opponents[0]))
+    .sort((a, b) => ratings.get(b.opponents[0]) - ratings.get(a.opponents[0])).slice(0, 5);
+  $("best").innerHTML = best.length ? best.map((m) => `<li>${playerLinks(m.opponents, season, names, ratings)}
+    <strong>${gamesWon(m.games).join("–")}</strong> <span class="muted">${shortDate(`${m.date}T12:00`)}</span></li>`).join("") : `<li class="muted">${t.noWins}</li>`;
+}
+
 function renderCloseness(t) {
   const scores = data.matches.filter(isSingles).map((m) => gamesWon(m.games).join("–"));
   const rows = ["3–0", "3–1", "3–2", "2–3", "1–3", "0–3"].map((score) => [score, scores.filter((s) => s === score).length]);
@@ -207,13 +270,6 @@ function renderTeams(t) {
     <tbody>${data.player.teams.map((team) => `<tr><td class="text">${teamLink(data.season, team.division, team.club)}<div class="muted narrow">${escapeHtml(team.division)}</div></td><td class="text medium">${escapeHtml(team.division)}</td>
       <td>${team.played}</td><td>${team.won}</td><td>${team.lost}</td><td>${percent(team.won, team.lost)}%</td>
       <td class="medium">${team.games_won}</td><td class="medium">${team.games_lost}</td><td class="medium">${percent(team.games_won, team.games_lost)}%</td></tr>`).join("")}</tbody>`;
-}
-
-// Round steps (1, 2 or 5 × 10ⁿ) giving at most about five gridlines.
-function niceStep(range) {
-  const rough = Math.max(range, 4) / 4;
-  const power = 10 ** Math.floor(Math.log10(rough));
-  return [1, 2, 5, 10].map((n) => n * power).find((step) => step >= rough);
 }
 
 function renderChart(t) {

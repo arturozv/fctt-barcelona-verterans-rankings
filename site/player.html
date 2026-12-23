@@ -7,9 +7,12 @@
 <meta name="color-scheme" content="dark">
 <title>Rànquing de veterans</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <link rel="stylesheet" href="style.css">
 <script>if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light";</script>
 <script src="common.js" defer></script>
+<script src="dots.js" defer></script>
 <script src="player.js" defer></script>
 </head>
 <body>
@@ -19,6 +22,7 @@
       <a href="home.html" data-t="home" hidden></a>
       <a href="index.html" data-t="ranking"></a>
       <a href="league.html" data-t="league"></a>
+      <a href="round.html" data-t="round"></a>
     </nav>
     <div class="settings">
       <label><span data-t="season"></span> <select id="season"></select></label>
@@ -49,6 +53,18 @@
       <div id="record" class="chart"></div>
     </section>
   </div>
+  <div class="columns">
+    <section>
+      <h2 id="division-standing" data-t="standing"></h2>
+      <p id="standing-note" class="muted"></p>
+      <div id="standing"></div>
+    </section>
+    <section id="form-section">
+      <h2 id="recent-form" data-t="form"></h2>
+      <p id="form-note" class="muted"></p>
+      <div id="form"></div>
+    </section>
+  </div>
   <div id="analysis" class="columns" hidden>
     <section>
       <h2 id="rival-points" data-t="rivalPoints"></h2>
@@ -59,6 +75,16 @@
       <h2 id="close-matches" data-t="closeness"></h2>
       <p class="muted" data-t="closenessNote"></p>
       <div id="closeness" class="bars"></div>
+    </section>
+    <section>
+      <h2 id="win-rates" data-t="splits"></h2>
+      <p class="muted" data-t="splitsNote"></p>
+      <div id="splits" class="bars"></div>
+    </section>
+    <section>
+      <h2 id="best-wins" data-t="bestWins"></h2>
+      <p class="muted" data-t="bestWinsNote"></p>
+      <ol id="best" class="own-matches"></ol>
     </section>
   </div>
   <section>

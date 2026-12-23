@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "collector"))
 
 from build import CLUB_SUFFIX, build, find_player
+from chances import OUTCOMES
 from collect import to_csv
 from parse import FIELDS
 
@@ -101,6 +102,7 @@ class Build(unittest.TestCase):
             "season": "2627",
             "groups": [{"id": "A", "division": '4a "A"', "matches": []}, {"id": "B", "division": '4a "A"', "matches": []}],
             "venues": {"X": "Hall 2627"},
+            "outcomes": OUTCOMES,
         })
 
     def test_matches_link_players_by_licence(self):

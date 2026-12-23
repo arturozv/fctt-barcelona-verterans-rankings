@@ -198,7 +198,8 @@ const resultsUntil = (played, t) => (played.length ? `${t.resultsUntil} ${format
 $("season").addEventListener("change", (event) => {
   const season = event.target.value;
   event.target.value = shownSeason; // what the page still shows if the reader comes back
-  location.href = `${location.pathname.endsWith("home.html") ? "home" : "league"}.html?season=${season}`;
+  const page = ["home", "round"].find((name) => location.pathname.endsWith(`${name}.html`)) || "league";
+  location.href = `${page}.html?season=${season}`;
 });
 for (const button of document.querySelectorAll("[data-lang]")) {
   button.addEventListener("click", () => {

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<title>Rànquing de veterans</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script>if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light";</script>
+<script src="common.js" defer></script>
+<script src="matches.js" defer></script>
+<script src="dots.js" defer></script>
+<script src="round.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <nav>
+      <a href="home.html" data-t="home" hidden></a>
+      <a href="index.html" data-t="ranking"></a>
+      <a href="league.html" data-t="league"></a>
+      <a href="round.html" aria-current="page" data-t="round"></a>
+    </nav>
+    <div class="settings">
+      <label><span data-t="season"></span> <select id="season"></select></label>
+      <div class="languages" role="group" aria-label="Idioma">
+        <button type="button" data-lang="ca" lang="ca" title="Català" aria-label="CA, Català">CA</button>
+        <button type="button" data-lang="es" lang="es" title="Castellano" aria-label="ES, Castellano">ES</button>
+      </div>
+      <button type="button" id="theme"></button>
+    </div>
+  </div>
+  <div class="title">
+    <h1 id="heading"></h1>
+    <p id="status" role="status"></p>
+  </div>
+</header>
+<main id="content"></main>
+<footer><span data-t="unofficial"></span> <a id="source" data-t="leagueSource"></a> · <a href="https://github.com/arturozv/fctt-barcelona-verterans-rankings/issues" data-t="contact"></a></footer>
+</body>
+</html>

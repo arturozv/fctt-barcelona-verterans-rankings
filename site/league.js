@@ -58,12 +58,46 @@ function renderGroup(group, t) {
     ${group.teams.length ? `<section><h2 id="standings">${t.standings}</h2>${standingsTable(group, data.season, t, { favourites: favourites })}${leagueHelp(t)}</section>` : ""}
     ${groupChances(group, data.season, t, favourites)}
     ${trendSection(trend, data.season, group.division, t, t.trendYours)}
+    ${resultsGrid(group, siblings, t)}
+    ${teamStrength(group, t)}
     <div class="columns">
       <section><h2 id="next">${t.next}</h2>${next.length ? matchTable(next, data.season, t, { ...options, label: t.next, compare }) : `<p class="muted">${t.noNext}</p>`}</section>
       <section><h2 id="results">${t.results}</h2>${played.length ? matchTable(played, data.season, t, { ...options, label: t.results }) : `<p class="muted">${t.noResults}</p>`}</section>
     </div>`;
   renderTrend(trend, t);
   addSectionLinks(t);
+}
+
+const dayMonth = (date) => date.split("-").slice(1).reverse().map(Number).join("/"); // 2027-02-16: 16/2
+
+// Every home match of each team in a row. The second phase also counts the matches of the first one.
+function resultsGrid(group, siblings, t) {
+  if (!group.teams.length) return "";
+  const teams = group.teams.filter((team) => !team.name.endsWith("(retirat)"));
+  const matches = siblings.filter((g) => g.phase <= group.phase).flatMap((g) => g.matches);
+  const cell = (home, away) => {
+    if (home === away) return '<td class="self"></td>';
+    const match = matches.find((m) => m.home === home.name && m.away === away.name);
+    if (!match) return "<td></td>";
+    if (!match.score) return `<td class="muted">${dayMonth(match.date)}</td>`;
+    const [us, them] = match.score;
+    return `<td class="${us > them ? "up" : "down"}" title="${escapeHtml(`${home.name} – ${away.name}`)}">${us}–${them}</td>`;
+  };
+  return `<section><h2 id="grid">${t.grid}</h2><p class="muted">${t.gridNote}</p>
+    <div class="scroll"><table class="grid-table" aria-label="${t.grid}"><thead><tr><th scope="col">${t.teams}</th>${teams.map((team) =>
+      `<th scope="col" title="${escapeHtml(team.name)}" aria-label="${escapeHtml(team.name)}">${team.position}</th>`).join("")}</tr></thead>
+    <tbody>${teams.map((home) => `<tr><th scope="row"><span class="position">${home.position}</span> ${teamLink(data.season, group.division, home.name)}</th>
+      ${teams.map((away) => cell(home, away)).join("")}</tr>`).join("")}</tbody></table></div></section>`;
+}
+
+// Each team's players by ranking points.
+function teamStrength(group, t) {
+  const teams = group.teams.map(({ name }) => ({ name, players: teamPlayers(data.ranking, group.division, name).filter((p) => p.played) })).filter((team) => team.players.length);
+  if (!teams.length) return "";
+  const scale = dotScale(teams.flatMap((team) => team.players.map((p) => p.points)));
+  return `<section><h2 id="strength">${t.strength}</h2><p class="muted">${t.strengthNote}</p><div class="strips">${teams.map(({ name, players }) =>
+    `<div>${teamLink(data.season, group.division, name)}</div>${dotTrack(scale, `${name}: ${players.map((p) => `${p.name} ${p.points}`).join(", ")}`,
+      players.map((p) => dot(scale.at(p.points), `${p.name} · ${p.points}`)).join(""))}`).join("")}<div class="axis-label"></div>${dotAxis(scale)}</div></section>`;
 }
 
 renderTexts();

@@ -16,7 +16,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-from chances import chances
+from chances import OUTCOMES, chances
 
 ROOT = Path(__file__).resolve().parent.parent
 # The PDF glues play-off information to some clubs: "TITUS BADALONA1r2aA".
@@ -102,7 +102,7 @@ def build_league(folder):
     for group in groups:
         if group.get("teams") and group["division"] != lowest and (found := chances(group)):
             group["chances"] = found
-    return {"season": folder.name, "groups": groups, "venues": venues}
+    return {"season": folder.name, "groups": groups, "venues": venues, "outcomes": OUTCOMES}
 
 
 def _words(text):

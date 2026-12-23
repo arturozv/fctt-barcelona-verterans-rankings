@@ -51,6 +51,19 @@ const TEXTS = {
     isGuaranteed: "Assegurat", isOut: "Ja no hi arriba", needsOthers: "Depèn d'altres",
     sameSituation: (points, played, n) => `Segons ${n} ${n === 1 ? "equip" : "equips"} amb ${points} punts després de ${played} partits.`,
     withPoints: (points, share) => `Amb ${points} punts finals: ${share}.`, guaranteedWith: (points) => `Assegurat amb ${points}.`,
+    standing: "Dins la divisió", standingNote: (place, n, division) => `Lloc ${place} de ${n} jugadors de ${division}, per punts de rànquing. Cada cercle és un jugador.`,
+    form: "Forma recent", formNote: (won, n) => `${won} ${won === 1 ? "guanyat" : "guanyats"} dels últims ${n} partits individuals, del més antic al més recent.`,
+    streak: (n, won) => (n < 2 ? "" : won ? `Ratxa actual: ${n} victòries.` : `Ratxa actual: ${n} derrotes.`),
+    splits: "Quan guanya més", splitsNote: "Percentatge de partits individuals guanyats. Amb pocs partits, orienta poc.", stronger: "Rivals amb més punts", weaker: "Rivals amb menys punts",
+    bestWins: "Millors victòries", bestWinsNote: "Els rivals guanyats amb més punts de rànquing actuals.", noWins: "Encara no hi ha victòries.",
+    grid: "Tots els enfrontaments", gridNote: "Cada fila és l'equip de casa i cada columna, el de fora, amb el número de la seva posició. Verd: guanya l'equip de casa.",
+    strength: "Jugadors de cada equip", strengthNote: "Cada cercle és un jugador que ha jugat amb l'equip, segons els seus punts de rànquing actuals.",
+    find: "Cerca jugadors i equips", close: "Tanca", nothingFound: "No s'ha trobat cap jugador ni equip.", moreFound: (n) => `I ${n} més. Escriu més lletres per trobar-los.`,
+    previousRound: "Jornada anterior", nextRound: "Jornada següent",
+    roundStatus: (played, n, from, to) => `${played} de ${n} partits jugats, ${from === to ? from : `${from} – ${to}`}`,
+    upsets: "Sorpreses", upsetsNote: (n) => `${n} ${n === 1 ? "partit individual guanyat" : "partits individuals guanyats"} pel jugador amb menys punts de rànquing actuals. Com més a la dreta, més diferència de punts.`,
+    closeMatches: "Partits més ajustats", closeMatchesNote: "Encontres decidits per un sol partit individual.",
+    chanceMoves: (name) => `${name}: abans i després`, chanceMovesNote: "Percentatge d'equips d'altres temporades que ho van aconseguir amb els mateixos punts i partits jugats.",
     noNext: "No hi ha partits pendents al calendari.", noResults: "Encara no hi ha resultats.", noPlayers: "Encara no hi ha jugadors al rànquing amb aquest equip.",
     noResult: "Sense resultat", fieldChange: "Canvi de camp", win: ["G", "Guanyat"], loss: ["P", "Perdut"], leagueSource: "Calendaris originals",
     adjustment: (n) => `Inclou un ajust de ${n} punts`,
@@ -118,6 +131,19 @@ const TEXTS = {
     isGuaranteed: "Asegurado", isOut: "Ya no llega", needsOthers: "Depende de otros",
     sameSituation: (points, played, n) => `Según ${n} ${n === 1 ? "equipo" : "equipos"} con ${points} puntos después de ${played} partidos.`,
     withPoints: (points, share) => `Con ${points} puntos finales: ${share}.`, guaranteedWith: (points) => `Asegurado con ${points}.`,
+    standing: "Dentro de la división", standingNote: (place, n, division) => `Puesto ${place} de ${n} jugadores de ${division}, por puntos de ranking. Cada círculo es un jugador.`,
+    form: "Forma reciente", formNote: (won, n) => `${won} ${won === 1 ? "ganado" : "ganados"} de los últimos ${n} partidos individuales, del más antiguo al más reciente.`,
+    streak: (n, won) => (n < 2 ? "" : won ? `Racha actual: ${n} victorias.` : `Racha actual: ${n} derrotas.`),
+    splits: "Cuándo gana más", splitsNote: "Porcentaje de partidos individuales ganados. Con pocos partidos, orienta poco.", stronger: "Rivales con más puntos", weaker: "Rivales con menos puntos",
+    bestWins: "Mejores victorias", bestWinsNote: "Los rivales ganados con más puntos de ranking actuales.", noWins: "Todavía no hay victorias.",
+    grid: "Todos los enfrentamientos", gridNote: "Cada fila es el equipo de casa y cada columna, el de fuera, con el número de su posición. Verde: gana el equipo de casa.",
+    strength: "Jugadores de cada equipo", strengthNote: "Cada círculo es un jugador que ha jugado con el equipo, según sus puntos de ranking actuales.",
+    find: "Busca jugadores y equipos", close: "Cerrar", nothingFound: "No se ha encontrado ningún jugador ni equipo.", moreFound: (n) => `Y ${n} más. Escribe más letras para encontrarlos.`,
+    previousRound: "Jornada anterior", nextRound: "Jornada siguiente",
+    roundStatus: (played, n, from, to) => `${played} de ${n} partidos jugados, ${from === to ? from : `${from} – ${to}`}`,
+    upsets: "Sorpresas", upsetsNote: (n) => `${n} ${n === 1 ? "partido individual ganado" : "partidos individuales ganados"} por el jugador con menos puntos de ranking actuales. Cuanto más a la derecha, más diferencia de puntos.`,
+    closeMatches: "Partidos más ajustados", closeMatchesNote: "Encuentros decididos por un solo partido individual.",
+    chanceMoves: (name) => `${name}: antes y después`, chanceMovesNote: "Porcentaje de equipos de otras temporadas que lo consiguieron con los mismos puntos y partidos jugados.",
     noNext: "No hay partidos pendientes en el calendario.", noResults: "Todavía no hay resultados.", noPlayers: "Todavía no hay jugadores en el ranking con este equipo.",
     noResult: "Sin resultado", fieldChange: "Cambio de campo", win: ["G", "Ganado"], loss: ["P", "Perdido"], leagueSource: "Calendarios originales",
     adjustment: (n) => `Incluye un ajuste de ${n} puntos`,
@@ -184,6 +210,7 @@ function myTeams(ranking) {
 const favouriteTeams = (season, ranking) => new Set([...myTeams(ranking).map((team) => team.key), ...followedTeams(season)]);
 
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const percent = (won, lost) => (won + lost ? Math.round((100 * won) / (won + lost)) : 0);
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 const tone = (n) => (n > 0 ? "up" : n < 0 ? "down" : "muted");
@@ -200,6 +227,7 @@ function renderTexts() {
   }
   document.querySelector('nav [data-t="home"]').hidden = !preferences.me;
   renderThemeSwitch();
+  renderFinder(t);
   return t;
 }
 
@@ -303,6 +331,61 @@ async function loadSeasons() {
   $("season").innerHTML = seasons.map((s) => `<option value="${s}">20${s.slice(0, 2)}/${s.slice(2)}</option>`).join("");
   $("season").value = seasons.includes(params.get("season")) ? params.get("season") : seasons[0];
   return $("season").value;
+}
+
+// Search players and teams from any page. The ranking has its own search, which filters its table.
+const finder = document.createElement("dialog");
+if (!$("search")) {
+  $("theme").insertAdjacentHTML("beforebegin", '<button type="button" id="find"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg></button>');
+  finder.id = "finder";
+  finder.innerHTML = '<form><input id="find-text" type="search" autocomplete="off" spellcheck="false"><button type="button" id="find-close">✕</button></form><div id="found" role="status"></div>';
+  document.body.append(finder);
+  let found = null; // the season's players and teams
+  $("find").addEventListener("click", async () => {
+    finder.showModal();
+    $("find-text").select();
+    const season = $("season").value;
+    if (found?.season === season) return;
+    try {
+      const { players } = await getJson(season);
+      const teams = new Map(players.flatMap((p) => p.teams.map(({ division, club }) => [teamKey(division, club), { division, club, text: plain(`${club} ${division}`) }])));
+      found = { season, players: players.map((p) => ({ ...p, text: plain(p.name) })), teams: [...teams.values()].sort((a, b) => a.text.localeCompare(b.text)) };
+      showFound();
+    } catch (error) {
+      console.error(error);
+      $("found").textContent = TEXTS[preferences.lang].error;
+    }
+  });
+  const showFound = () => {
+    const t = TEXTS[preferences.lang];
+    const words = plain($("find-text").value).split(/\s+/).filter(Boolean);
+    if (!words.length || !found) {
+      $("found").innerHTML = "";
+      return;
+    }
+    const matching = (list) => list.filter((item) => words.every((word) => item.text.includes(word) || item.id?.startsWith(word)));
+    const part = (title, list, link) => (list.length ? `<h3>${title}</h3><ul>${list.slice(0, 8).map((item) => `<li>${link(item)}</li>`).join("")}</ul>
+      ${list.length > 8 ? `<p class="muted">${t.moreFound(list.length - 8)}</p>` : ""}` : "");
+    $("found").innerHTML = part(t.players, matching(found.players), (p) => `${playerLink(found.season, p)} <span class="muted">${p.points} · ${escapeHtml(p.teams[0].club)}</span>`)
+      + part(t.teams, matching(found.teams), (team) => `${teamLink(found.season, team.division, team.club)} <span class="muted">${escapeHtml(team.division)}</span>`)
+      || `<p class="muted">${t.nothingFound}</p>`;
+  };
+  $("find-text").addEventListener("input", showFound);
+  $("find-close").addEventListener("click", () => finder.close());
+  finder.addEventListener("click", (event) => (event.target === finder || event.target.closest("a")) && finder.close());
+  finder.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    $("found").querySelector("a")?.click();
+  });
+}
+function renderFinder(t) {
+  if (!$("find")) return;
+  for (const [element, label] of [[$("find"), t.find], [$("find-close"), t.close]]) {
+    element.title = label;
+    element.setAttribute("aria-label", label);
+  }
+  $("find-text").placeholder = t.search;
+  $("find-text").setAttribute("aria-label", t.search);
 }
 
 function showError(error) {

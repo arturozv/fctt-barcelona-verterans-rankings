@@ -139,6 +139,8 @@ with the last one from an earlier calendar week of the same season.
 `home.html` is the reader's own page: their next matches, ranking, group and latest results. It needs them to mark
 themselves on their player page, and then the site's plain address opens it. That choice and the stars are kept
 only in their browser.
+`round.html` shows one round of every group: results, individual matches won by the player with fewer points, and each team's
+chances before and after it, worked out in the page from the same totals (`outcomes` in the league data).
 `league.html` shows the standings of every group, or one group with its matches and each team's chances. `team.html` shows one team's
 matches, standings and ranked players. Reports only give names. `build.py` looks them up in
 `data/SEASON/licences.json` (taken by hand from fctt.cat's ranking pages; add misspellings there), then among the
