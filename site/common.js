@@ -1,16 +1,16 @@
 const TEXTS = {
   ca: {
+    lightTheme: ["☀", "Tema clar"], darkTheme: ["☾", "Tema fosc"],
     title: "Rànquing de veterans", season: "Temporada", onlyChanged: "Només amb canvis",
     search: "Cerca per nom, llicència o equip", updated: "Actualitzat el", comparedWith: "Canvis des del",
-    noComparison: "No hi ha dades d'una setmana anterior d'aquesta temporada",
+    noComparison: "Els canvis setmanals es mostren quan hi ha rànquings de dues setmanes diferents",
     count: (n) => `${n} ${n === 1 ? "jugador" : "jugadors"}`,
     followed: "Jugadors que segueixes", everyone: "Tots els jugadors",
     follow: "Segueix", unfollow: "Deixa de seguir", empty: "No s'ha trobat cap jugador.",
-    weekMatches: (p, w) => `Aquesta setmana: ${p} ${p === 1 ? "partit jugat" : "partits jugats"}, ${w} ${w === 1 ? "guanyat" : "guanyats"}`,
     moreTeams: (n) => `+${n} ${n === 1 ? "equip" : "equips"}`,
     error: "No s'han pogut carregar les dades. Torna-ho a provar més tard.",
     unofficial: "Web no oficial. Dades de la RTBTT.", source: "PDF original", contact: "Contacte",
-    details: "Veure l'evolució", evolution: "Evolució dels punts", start: "Inici",
+    evolution: "Evolució dels punts de rànquing", start: "Inici",
     log: "Historial de canvis", teams: "Equips", date: "Data", change: "Canvi", thisWeek: "Aquesta setmana", thisSeason: "Aquesta temporada",
     notInSeason: "Aquest jugador no surt al rànquing d'aquesta temporada.",
     logNote: "Només es mostren les actualitzacions amb canvis en els punts o els partits d'aquest jugador.",
@@ -19,42 +19,43 @@ const TEXTS = {
     next: "Propers partits", results: "Resultats", players: "Jugadors", resultsUntil: "Resultats fins al",
     matches: "Partits", opponent: "Rival", result: "Resultat", games: "Jocs", doublesWith: "Dobles amb",
     showMatches: "Mostra els partits individuals", noReports: "No hi ha partits individuals d'aquesta temporada.",
-    matchesNote: "Segons les actes de la federació. Els dobles no compten per al rànquing. Al costat de cada rival, els seus punts actuals.",
-    trendNote: "Punts de lliga acumulats després de cada jornada. En gris, la resta d'equips del grup.",
+    matchesNote: "Segons les actes de la federació. Els dobles no compten per al rànquing. Al costat de cada rival, els seus punts de rànquing actuals.",
+    trend: "Punts de lliga per jornada", trendNote: "Punts de lliga acumulats després de cada jornada. En gris, la resta d'equips del grup.",
     trendAdjustment: "El gràfic no inclou l'ajust de punts de la classificació.",
-    rivalPoints: "Resultats segons els punts del rival", rivalPointsNote: "Cada punt és un partit individual. Els punts dels rivals són els actuals.",
+    rivalPoints: "Resultats segons els punts del rival", rivalPointsNote: "Cada cercle és un partit individual, segons els punts de rànquing actuals del rival.",
     ownPoints: (n) => `Els seus punts: ${n}`, wins: "Guanyats", losses: "Perduts", browseMatches: "Fes servir les fletxes per recórrer els partits.",
     closeness: "Partits ajustats", closenessNote: "Partits individuals segons el resultat, de victòria clara a derrota clara.",
     nextRival: "Proper rival", atHome: "A casa", away: "A fora", previous: "Enfrontaments anteriors",
-    nextRivalNote: "Jugadors que han jugat amb cada equip, per punts actuals. PJ: partits individuals jugats amb l'equip.",
-    contribution: "Qui guanya els punts", byRound: "Jornada a jornada",
+    nextRivalNote: "Jugadors que han jugat amb cada equip, per punts de rànquing actuals. PJ: partits individuals jugats amb l'equip.",
+    moreMatches: (n) => `Mostra ${n} ${n === 1 ? "partit" : "partits"} més`, byRound: "Jornada a jornada",
     byRoundNote: "Partits individuals de cada jugador, sense els dobles.",
     noNext: "No hi ha partits pendents al calendari.", noResults: "Encara no hi ha resultats.", noPlayers: "Encara no hi ha jugadors al rànquing amb aquest equip.",
     noResult: "Sense resultat", fieldChange: "Canvi de camp", win: ["G", "Guanyat"], loss: ["P", "Perdut"], leagueSource: "Calendaris originals",
     adjustment: (n) => `Inclou un ajust de ${n} punts`,
     notInLeague: "Aquest equip no surt a la lliga d'aquesta temporada.", groupNotFound: "Aquest grup no existeix en aquesta temporada.",
     sameName: "El play-off barreja equips de diverses divisions i aquest club en té més d'un amb el mateix nom. Alguns d'aquests partits poden ser d'un altre equip seu.",
-    playersNote: "Partits individuals jugats amb aquest equip, segons el rànquing.",
+    playersNote: "Partits individuals guanyats i perduts amb aquest equip, segons el rànquing.",
     position: ["Pos.", "Posició"], licence: ["Llic.", "Llicència"], name: ["Jugador", "Jugador"],
     club: ["Club", "Club"], division: ["Divisió", "Divisió"],
     played: ["PJ", "Partits jugats"], won: ["PG", "Partits guanyats"], lost: ["PP", "Partits perduts"],
     wonPct: ["%", "Percentatge de partits guanyats"], gamesWon: ["JG", "Jocs guanyats"],
     gamesLost: ["JP", "Jocs perduts"], gamesPct: ["%", "Percentatge de jocs guanyats"],
-    points: ["Punts", "Punts"], week: ["Setm.", "Canvi de punts de la setmana"],
+    points: ["Punts", "Punts de rànquing"], leaguePoints: ["Punts", "Punts de lliga, 2 per victòria"],
+    pct: ["%", "Percentatge de partits o de jocs guanyats"], abbreviations: "Què volen dir les abreviatures?", week: ["Setm.", "Canvi de punts de la setmana"],
     initial: ["Ini", "Punts a l'inici de la temporada"], difference: ["Dif", "Canvi des de l'inici de la temporada"],
   },
   es: {
+    lightTheme: ["☀", "Tema claro"], darkTheme: ["☾", "Tema oscuro"],
     title: "Ranking de veteranos", season: "Temporada", onlyChanged: "Solo con cambios",
     search: "Busca por nombre, licencia o equipo", updated: "Actualizado el", comparedWith: "Cambios desde el",
-    noComparison: "No hay datos de una semana anterior de esta temporada",
+    noComparison: "Los cambios semanales se muestran cuando hay rankings de dos semanas distintas",
     count: (n) => `${n} ${n === 1 ? "jugador" : "jugadores"}`,
     followed: "Jugadores que sigues", everyone: "Todos los jugadores",
     follow: "Seguir", unfollow: "Dejar de seguir", empty: "No se ha encontrado ningún jugador.",
-    weekMatches: (p, w) => `Esta semana: ${p} ${p === 1 ? "partido jugado" : "partidos jugados"}, ${w} ${w === 1 ? "ganado" : "ganados"}`,
     moreTeams: (n) => `+${n} ${n === 1 ? "equipo" : "equipos"}`,
     error: "No se han podido cargar los datos. Vuelve a intentarlo más tarde.",
     unofficial: "Web no oficial. Datos de la RTBTT.", source: "PDF original", contact: "Contacto",
-    details: "Ver la evolución", evolution: "Evolución de los puntos", start: "Inicio",
+    evolution: "Evolución de los puntos de ranking", start: "Inicio",
     log: "Historial de cambios", teams: "Equipos", date: "Fecha", change: "Cambio", thisWeek: "Esta semana", thisSeason: "Esta temporada",
     notInSeason: "Este jugador no aparece en el ranking de esta temporada.",
     logNote: "Solo se muestran las actualizaciones con cambios en los puntos o los partidos de este jugador.",
@@ -63,28 +64,29 @@ const TEXTS = {
     next: "Próximos partidos", results: "Resultados", players: "Jugadores", resultsUntil: "Resultados hasta el",
     matches: "Partidos", opponent: "Rival", result: "Resultado", games: "Juegos", doublesWith: "Dobles con",
     showMatches: "Muestra los partidos individuales", noReports: "No hay partidos individuales de esta temporada.",
-    matchesNote: "Según las actas de la federación. Los dobles no cuentan para el ranking. Junto a cada rival, sus puntos actuales.",
-    trendNote: "Puntos de liga acumulados tras cada jornada. En gris, el resto de equipos del grupo.",
+    matchesNote: "Según las actas de la federación. Los dobles no cuentan para el ranking. Junto a cada rival, sus puntos de ranking actuales.",
+    trend: "Puntos de liga por jornada", trendNote: "Puntos de liga acumulados tras cada jornada. En gris, el resto de equipos del grupo.",
     trendAdjustment: "El gráfico no incluye el ajuste de puntos de la clasificación.",
-    rivalPoints: "Resultados según los puntos del rival", rivalPointsNote: "Cada punto es un partido individual. Los puntos de los rivales son los actuales.",
+    rivalPoints: "Resultados según los puntos del rival", rivalPointsNote: "Cada círculo es un partido individual, según los puntos de ranking actuales del rival.",
     ownPoints: (n) => `Sus puntos: ${n}`, wins: "Ganados", losses: "Perdidos", browseMatches: "Usa las flechas para recorrer los partidos.",
     closeness: "Partidos ajustados", closenessNote: "Partidos individuales según el resultado, de victoria clara a derrota clara.",
     nextRival: "Próximo rival", atHome: "En casa", away: "Fuera", previous: "Enfrentamientos anteriores",
-    nextRivalNote: "Jugadores que han jugado con cada equipo, por puntos actuales. PJ: partidos individuales jugados con el equipo.",
-    contribution: "Quién gana los puntos", byRound: "Jornada a jornada",
+    nextRivalNote: "Jugadores que han jugado con cada equipo, por puntos de ranking actuales. PJ: partidos individuales jugados con el equipo.",
+    moreMatches: (n) => `Muestra ${n} ${n === 1 ? "partido" : "partidos"} más`, byRound: "Jornada a jornada",
     byRoundNote: "Partidos individuales de cada jugador, sin los dobles.",
     noNext: "No hay partidos pendientes en el calendario.", noResults: "Todavía no hay resultados.", noPlayers: "Todavía no hay jugadores en el ranking con este equipo.",
     noResult: "Sin resultado", fieldChange: "Cambio de campo", win: ["G", "Ganado"], loss: ["P", "Perdido"], leagueSource: "Calendarios originales",
     adjustment: (n) => `Incluye un ajuste de ${n} puntos`,
     notInLeague: "Este equipo no aparece en la liga de esta temporada.", groupNotFound: "Este grupo no existe en esta temporada.",
     sameName: "El play-off mezcla equipos de varias divisiones y este club tiene más de uno con el mismo nombre. Algunos de estos partidos pueden ser de otro equipo suyo.",
-    playersNote: "Partidos individuales jugados con este equipo, según el ranking.",
+    playersNote: "Partidos individuales ganados y perdidos con este equipo, según el ranking.",
     position: ["Pos.", "Posición"], licence: ["Lic.", "Licencia"], name: ["Jugador", "Jugador"],
     club: ["Club", "Club"], division: ["División", "División"],
     played: ["PJ", "Partidos jugados"], won: ["PG", "Partidos ganados"], lost: ["PP", "Partidos perdidos"],
     wonPct: ["%", "Porcentaje de partidos ganados"], gamesWon: ["JG", "Juegos ganados"],
     gamesLost: ["JP", "Juegos perdidos"], gamesPct: ["%", "Porcentaje de juegos ganados"],
-    points: ["Puntos", "Puntos"], week: ["Sem.", "Cambio de puntos de la semana"],
+    points: ["Puntos", "Puntos de ranking"], leaguePoints: ["Puntos", "Puntos de liga, 2 por victoria"],
+    pct: ["%", "Porcentaje de partidos o de juegos ganados"], abbreviations: "¿Qué significan las abreviaturas?", week: ["Sem.", "Cambio de puntos de la semana"],
     initial: ["Ini", "Puntos al inicio de la temporada"], difference: ["Dif", "Cambio desde el inicio de la temporada"],
   },
 };
@@ -124,8 +126,28 @@ function renderTexts() {
   for (const button of document.querySelectorAll("[data-lang]")) {
     button.setAttribute("aria-pressed", button.dataset.lang === preferences.lang);
   }
+  renderThemeSwitch();
   return t;
 }
+
+// Dark unless the reader chose light. Each page's <head> applies the choice before it is shown.
+const isLight = () => document.documentElement.dataset.theme === "light";
+function renderThemeSwitch() {
+  const [icon, label] = TEXTS[preferences.lang][isLight() ? "darkTheme" : "lightTheme"];
+  $("theme").textContent = icon;
+  $("theme").title = label;
+  $("theme").setAttribute("aria-label", label);
+}
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("theme", theme);
+  renderThemeSwitch();
+}
+$("theme").addEventListener("click", () => setTheme(isLight() ? "dark" : "light"));
+window.addEventListener("pageshow", (event) => event.persisted && setTheme(localStorage.getItem("theme") || "dark"));
+
+const abbreviations = (t, keys) => `<details class="help"><summary>${t.abbreviations}</summary>
+  <ul>${keys.map((key) => `<li><strong>${t[key][0]}</strong> ${t[key][1]}</li>`).join("")}</ul></details>`;
 
 const teamUrl = (season, division, name) => `team.html?${new URLSearchParams({ season, division, name })}`;
 const teamLink = (season, division, name) => `<a href="${escapeHtml(teamUrl(season, division, name))}">${escapeHtml(name)}</a>`;

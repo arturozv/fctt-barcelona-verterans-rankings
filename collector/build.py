@@ -6,6 +6,7 @@ Each season is built only from its own data; nothing links two seasons.
 """
 import csv
 import gzip
+import hashlib
 import json
 import re
 import shutil
@@ -152,8 +153,21 @@ def build_matches(folder):
     return result
 
 
+def add_versions(folder):
+    """Add each file's version to its address in the pages.
+
+    Browsers keep files for a few minutes, and an old page with a new script would not work.
+    """
+    def versioned(match):
+        content = (folder / match[1]).read_bytes()
+        return f'"{match[1]}?v={hashlib.sha256(content).hexdigest()[:8]}"'
+    for page in folder.glob("*.html"):
+        page.write_text(re.sub(r'"([\w-]+\.(?:js|css|svg))"', versioned, page.read_text(encoding="utf-8")), encoding="utf-8")
+
+
 def build(output, root=ROOT):
     shutil.copytree(root / "site", output, dirs_exist_ok=True)
+    add_versions(output)
     (output / "data").mkdir(exist_ok=True)
     seasons = sorted((f for f in (root / "data").iterdir() if f.is_dir()), reverse=True)
     files = {folder.name: build_season(folder) for folder in seasons}

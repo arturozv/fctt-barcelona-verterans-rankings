@@ -24,14 +24,14 @@ function render() {
   const warning = sharedName ? `<p class="muted">${t.sameName}</p>` : "";
   $("content").innerHTML = `
     ${nextRival(next, played, t)}
-    <section><h2>${t.next}</h2>${next.length ? matchTable(next, season, t, { team: teamName, heading, venues }) : `<p class="muted">${t.noNext}</p>`}</section>
-    ${data.trend ? `<section><h2>${t.evolution}</h2><p class="muted">${t.trendNote}${data.trend.adjusted ? ` ${t.trendAdjustment}` : ""}</p>
-      <div id="chart" class="chart"></div></section>` : ""}
     ${groups.filter((g) => g.teams.length).map((g) => `<section><h2>${t.standings} · ${escapeHtml(groupLabel(g, t))}</h2>
       ${standingsTable(g, season, t, teamName)}</section>`).join("")}
-    <section><h2>${t.results}</h2>${warning}${played.length ? matchTable(played, season, t, { team: teamName, heading, reports, names }) : `<p class="muted">${t.noResults}</p>`}</section>
+    ${groups.some((g) => g.teams.length) ? leagueHelp(t) : ""}
+    <section><h2>${t.next}</h2>${next.length ? shortTable(next, season, t, { label: t.next, team: teamName, heading, venues }) : `<p class="muted">${t.noNext}</p>`}</section>
+    <section><h2>${t.results}</h2>${warning}${played.length ? shortTable(played, season, t, { label: t.results, team: teamName, heading, reports, names }) : `<p class="muted">${t.noResults}</p>`}</section>
+    ${data.trend ? `<section><h2>${t.trend}</h2><p class="muted">${t.trendNote}${data.trend.adjusted ? ` ${t.trendAdjustment}` : ""}</p>
+      <div id="chart" class="chart"></div></section>` : ""}
     ${roundsGrid(played, t)}
-    ${players.length ? `<section><h2>${t.contribution}</h2><p class="muted">${t.playersNote}</p>${contributionBars(players, season, t)}</section>` : ""}
     <section><h2>${t.players}</h2>${players.length ? playersTable(players, season, t) : `<p class="muted">${t.noPlayers}</p>`}</section>`;
   const rounds = document.querySelector(".rounds");
   if (rounds) rounds.parentElement.scrollLeft = rounds.offsetWidth; // the latest rounds, if they don't all fit
@@ -39,6 +39,13 @@ function render() {
     renderTrend(t);
     resize.observe($("chart"));
   }
+}
+
+// The three nearest matches, with the rest folded away.
+function shortTable(matches, season, t, options) {
+  const rest = matches.slice(3);
+  return matchTable(matches.slice(0, 3), season, t, options) + (rest.length
+    ? `<details class="help"><summary>${t.moreMatches(rest.length)}</summary>${matchTable(rest, season, t, options)}</details>` : "");
 }
 
 // League points of every team in this team's current group after each round, 2 per win.
@@ -77,7 +84,7 @@ function renderTrend(t) {
   const own = teams.find((team) => team.name === teamName);
   const every = Math.ceil(last / ((width - edge.left - edge.right) / 26)); // round labels that fit
   const second = rounds.findIndex((r) => r.phase === 2);
-  const summary = `${t.evolution}: ${rounds.map((r, i) => `${t.round} ${r.round}, ${own.points[i + 1]}`).join("; ")}. ${t.chartHelp}`;
+  const summary = `${t.trend}: ${rounds.map((r, i) => `${t.round} ${r.round}, ${own.points[i + 1]}`).join("; ")}. ${t.chartHelp}`;
   box.innerHTML = `<svg width="${width}" height="${height}" tabindex="0" role="img" aria-label="${escapeHtml(summary)}">
     ${Array.from({ length: top / step + 1 }, (_, i) => i * step).map((v) => `<line class="grid" x1="${edge.left}" x2="${width - edge.right}" y1="${y(v)}" y2="${y(v)}"/>
       <text x="${edge.left - 10}" y="${y(v)}" dy="0.35em" text-anchor="end">${v}</text>`).join("")}
@@ -152,19 +159,10 @@ function nextRival(next, played, t) {
   return `<section><h2>${t.nextRival}: ${teamLink(season, match.group.division, rival)}</h2>
     <p class="muted">${matchDate(match.date)}${match.time ? ` ${match.time}` : ""} · ${atHome ? t.atHome : t.away}. ${t.nextRivalNote}</p>
     <div class="rivals">${sides.map(([name, team]) => `<div><h3>${escapeHtml(name)}</h3>${team.length ? `<ul>${team.map((p) => `<li>
-      <div class="who"><span>${playerLink(season, p)} <span class="muted nowrap">${p.played} ${t.played[0]}</span></span><strong>${p.points}</strong></div>
-      <div class="bar"><span class="rating-bar" style="width:${(100 * p.points) / most}%"></span></div></li>`).join("")}</ul>` : `<p class="muted">${t.noPlayers}</p>`}</div>`).join("")}</div>
-    ${previous.length ? `<h3>${t.previous}</h3>${matchTable(previous, season, t, { team: teamName, reports, names })}` : ""}</section>`;
-}
-
-function contributionBars(players, season, t) {
-  const most = Math.max(...players.map((p) => p.played));
-  return `<div class="bars">${[...players].sort((a, b) => b.won - a.won || a.played - b.played).map((p) => {
-    const lost = p.played - p.won;
-    const part = (count, css) => (count ? `<span class="${css}" style="width:${(100 * count) / most}%"></span>` : "");
-    return `<span>${playerLink(season, p)}</span><div class="bar">${part(p.won, "won")}${part(lost, "lost")}</div>
-      <span class="nowrap">${p.won} <span class="up" title="${t.win[1]}">${t.win[0]}</span> · ${lost} <span class="down" title="${t.loss[1]}">${t.loss[0]}</span></span>`;
-  }).join("")}</div>`;
+      <div class="who">${playerLink(season, p)}<strong>${p.points}</strong></div>
+      <div class="who"><div class="bar"><span class="rating-bar" style="width:${(100 * p.points) / most}%"></span></div>
+        <span class="muted nowrap">${p.played} ${t.played[0]}</span></div></li>`).join("")}</ul>` : `<p class="muted">${t.noPlayers}</p>`}</div>`).join("")}</div>
+    ${previous.length ? `<h3>${t.previous}</h3>${matchTable(previous, season, t, { label: t.previous, team: teamName, reports, names })}` : ""}</section>`;
 }
 
 // Each player's singles in every match, oldest first.
@@ -189,7 +187,7 @@ function roundsGrid(played, t) {
     return `<td><span role="img" aria-label="${t.wins}: ${won}, ${t.losses}: ${list.length - won}">${list.map((w) => `<span class="mark ${w ? "won" : "lost"}"></span>`).join("")}</span></td>`;
   };
   return `<section><h2>${t.byRound}</h2><p class="muted">${t.byRoundNote}</p>${legend(t)}
-    <div class="scroll"><table class="rounds"><thead><tr><th scope="col">${t.round}</th>${matches.map((m) =>
+    <div class="scroll"><table class="rounds" aria-label="${t.byRound}"><thead><tr><th scope="col">${t.round}</th>${matches.map((m) =>
       `<th scope="col" title="${escapeHtml(`${m.home} – ${m.away}`)}">${m.round}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(([player, list]) => `<tr><th scope="row">${playerLinks([player], season, names)}</th>${matches.map((m) => cell(list[m.id])).join("")}</tr>`).join("")}
       <tr><th scope="row">${t.result}</th>${matches.map((m) => {
@@ -199,12 +197,20 @@ function roundsGrid(played, t) {
 }
 
 function playersTable(players, season, t) {
-  const head = [["name", "text"], ["points", ""], ["position", ""], ["played", ""], ["won", ""], ["wonPct", ""]]
-    .map(([key, css]) => `<th scope="col" class="${css}" title="${t[key][1]}">${t[key][0]}</th>`).join("");
-  return `<div class="scroll"><table class="roster"><thead><tr>${head}</tr></thead><tbody>${players.map((p) => `<tr>
-    <td class="text"><a href="player.html?season=${season}&id=${p.id}">${escapeHtml(p.name)}</a></td>
-    <td class="points">${p.points}</td><td>${p.position}</td><td>${p.played}</td><td>${p.won}</td>
-    <td>${percent(p.won, p.played - p.won)}%</td></tr>`).join("")}</tbody></table></div>`;
+  const most = Math.max(...players.map((p) => p.played));
+  const part = (count, css) => (count ? `<span class="${css}" style="width:${(100 * count) / most}%"></span>` : "");
+  const head = [["name", "text"], ["points", ""], ["position", "medium"], ["matches", "text"], ["wonPct", ""]].map(([key, css]) => {
+    const [short, long] = key === "matches" ? [t.matches, t.matches] : t[key];
+    return `<th scope="col" class="${css}" title="${long}">${short}</th>`;
+  }).join("");
+  return `<p class="muted">${t.playersNote}</p><div class="scroll"><table class="roster" aria-label="${t.players}"><thead><tr>${head}</tr></thead>
+    <tbody>${[...players].sort((a, b) => b.won - a.won || a.played - b.played).map((p) => {
+      const lost = p.played - p.won;
+      return `<tr><td class="text">${playerLink(season, p)}</td><td class="points">${p.points}</td><td class="medium">${p.position}</td>
+        <td class="text record"><div class="bar">${part(p.won, "won")}${part(lost, "lost")}</div>
+          ${p.won} <span class="up" title="${t.win[1]}">${t.win[0]}</span> · ${lost} <span class="down" title="${t.loss[1]}">${t.loss[0]}</span></td>
+        <td>${percent(p.won, lost)}%</td></tr>`;
+    }).join("")}</tbody></table></div>`;
 }
 
 function teamPlayers(division, name) {

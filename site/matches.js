@@ -23,9 +23,11 @@ function splitMatches(matches) {
   return { next: sorted.filter((m) => !m.score), played: sorted.filter((m) => m.score).reverse() };
 }
 
+const leagueHelp = (t) => abbreviations(t, ["position", "played", "won", "lost", "gamesWon", "gamesLost", "leaguePoints"]);
+
 function standingsTable(group, season, t, current) {
   const columns = [["position", "position"], ["teams", "text"], ["played", ""], ["won", ""], ["lost", ""],
-    ["gamesWon", "medium"], ["gamesLost", "medium"], ["points", ""]];
+    ["gamesWon", "medium"], ["gamesLost", "medium"], ["leaguePoints", ""]];
   const head = columns.map(([key, css]) => {
     const [short, long] = key === "teams" ? [t.teams, t.teams] : t[key];
     return `<th scope="col" class="${css}" title="${long}">${short}</th>`;
@@ -38,12 +40,12 @@ function standingsTable(group, season, t, current) {
     <td class="points"${team.adjustment ? ` title="${t.adjustment(signed(team.adjustment))}"` : ""}>${team.points}${team.adjustment ? "*" : ""}</td></tr>`).join("");
   const notes = group.teams.filter((team) => team.adjustment)
     .map((team) => `<p class="muted">* ${escapeHtml(team.name)}: ${t.adjustment(signed(team.adjustment))}</p>`).join("");
-  return `<div class="scroll"><table class="standings"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>${notes}`;
+  return `<div class="scroll"><table class="standings" aria-label="${escapeHtml(`${t.standings}, ${group.division}, ${groupLabel(group, t)}`)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>${notes}`;
 }
 
 // Matches carry their group in `match.group`. `team` marks whose matches they are;
 // `heading(match)` starts a new section whenever its text changes.
-function matchTable(matches, season, t, { team, heading, venues, reports = {}, names } = {}) {
+function matchTable(matches, season, t, { label, team, heading, venues, reports = {}, names } = {}) {
   const name = (match, side) => {
     const own = match[side];
     if (own === "BYE" || own === team) return escapeHtml(own);
@@ -52,14 +54,14 @@ function matchTable(matches, season, t, { team, heading, venues, reports = {}, n
   const result = (match) => {
     if (!match.score) return match.date < today() ? `<span class="muted">${t.noResult}</span>` : "–";
     const [home, away] = match.score;
-    const score = reports[match.id] ? `<button type="button" class="report-toggle" aria-expanded="false" title="${t.showMatches}">${home}–${away}</button>` : `${home}–${away}`;
+    const score = reports[match.id] ? `<button type="button" class="report-toggle" aria-expanded="false" aria-label="${home}–${away}. ${t.showMatches}" title="${t.showMatches}">${home}–${away}</button>` : `${home}–${away}`;
     if (!team) return score;
     const won = match.home === team ? home > away : away > home;
     const [letter, label] = won ? t.win : t.loss;
     return `${score} <span class="${won ? "up" : "down"}" title="${label}">${letter}</span>`;
   };
   let section;
-  return `<div class="scroll"><table class="matches"><tbody>${matches.map((match) => {
+  return `<div class="scroll"><table class="matches" aria-label="${label}"><tbody>${matches.map((match) => {
     const title = heading?.(match);
     const start = title !== section ? `<tr class="section"><td colspan="4">${title}</td></tr>` : "";
     section = title;
@@ -72,13 +74,13 @@ function matchTable(matches, season, t, { team, heading, venues, reports = {}, n
       <td class="home${home > away ? " winner" : ""}">${name(match, "home")}</td>
       <td class="score">${result(match)}${note ? `<div class="muted">${escapeHtml(note)}</div>` : ""}</td>
       <td class="text${away > home ? " winner" : ""}">${name(match, "away")}</td></tr>
-      ${reports[match.id] ? reportRow(reports[match.id], season, names) : ""}
+      ${reports[match.id] ? reportRow(reports[match.id], season, names, t) : ""}
       ${venue ? `<tr class="venue"><td></td><td colspan="3" class="text muted">${escapeHtml(venue)}</td></tr>` : ""}`;
   }).join("")}</tbody></table></div>`;
 }
 
-function reportRow(singles, season, names) {
-  return `<tr class="report" hidden><td colspan="4"><table>${singles.map(([home, away, games]) => {
+function reportRow(singles, season, names, t) {
+  return `<tr class="report" hidden><td colspan="4"><table aria-label="${t.matches}">${singles.map(([home, away, games]) => {
     const [h, a] = gamesWon(games);
     return `<tr><td class="home${h > a ? " winner" : ""}">${playerLinks(home, season, names)}</td><td class="score">${h}–${a}</td>
       <td class="text${a > h ? " winner" : ""}">${playerLinks(away, season, names)}<div class="muted">${gameScores(games)}</div></td></tr>`;

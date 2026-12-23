@@ -8,7 +8,6 @@ const COLUMNS = [
 const TEXT_COLUMNS = ["name", "club", "division"];
 
 const state = {
-  open: new Set(),
   sort: "position",
   ascending: true,
   data: null,
@@ -29,7 +28,6 @@ function prepare(player) {
     difference: player.points - player.initial,
     move: player.week?.position,
     weekPlayed: player.week?.played,
-    weekWon: player.week?.won,
     week: player.week?.points,
     searchText: plain([player.name, ...player.teams.map((team) => team.club)].join(" ")),
   };
@@ -51,7 +49,7 @@ function visiblePlayers() {
     });
 }
 
-function cell(p, key, t, section) {
+function cell(p, key, t) {
   const more = p.teams.length > 1 ? ` <span class="more">${t.moreTeams(p.teams.length - 1)}</span>` : "";
   switch (key) {
     case "position": {
@@ -59,7 +57,7 @@ function cell(p, key, t, section) {
       return `${p.position}${state.data.comparedWith ? ` <span class="move ${tone(p.move)}">${move}</span>` : ""}`;
     }
     case "name":
-      return `<button type="button" class="name" data-open="${section}-${p.id}" aria-expanded="${state.open.has(`${section}-${p.id}`)}">${escapeHtml(p.name)}</button>
+      return `<a class="name" href="player.html?season=${state.data.season}&id=${p.id}">${escapeHtml(p.name)}</a>
         <span class="small-club">${escapeHtml(p.club)}${more}</span>`;
     case "club": return teamLink(state.data.season, p.division, p.club) + more;
     case "wonPct": case "gamesPct": return `${p[key]}%`;
@@ -69,26 +67,14 @@ function cell(p, key, t, section) {
   }
 }
 
-function detail(p, t, span) {
-  const head = ["club", "division", "played", "won", "lost", "gamesWon", "gamesLost"]
-    .map((key, i) => `<th scope="col" class="${i < 2 ? "text" : ""}" title="${t[key][1]}">${t[key][0]}</th>`).join("");
-  const teams = p.teams.map((team) => `<tr><td class="text">${teamLink(state.data.season, team.division, team.club)}</td><td class="text">${escapeHtml(team.division)}</td>
-    ${["played", "won", "lost", "games_won", "games_lost"].map((f) => `<td>${team[f]}</td>`).join("")}</tr>`).join("");
-  const week = p.weekPlayed > 0 ? `<p>${t.weekMatches(p.weekPlayed, p.weekWon)}</p>` : "";
-  return `<tr class="detail"><td colspan="${span}">${week}<p class="muted">${t.licence[1]} ${p.id}</p>
-    <p><a href="player.html?season=${state.data.season}&id=${p.id}">${t.details}</a></p>
-    <table><thead><tr>${head}</tr></thead><tbody>${teams}</tbody></table></td></tr>`;
-}
-
-function rows(players, t, section) {
+function rows(players, t) {
   const columns = visibleColumns();
   return players.map((p) => {
     const followed = preferences.followed.has(p.id);
     const label = escapeHtml(`${followed ? t.unfollow : t.follow}: ${p.name}`);
-    const cells = columns.map(([key, css]) => `<td class="${css} ${key}">${cell(p, key, t, section)}</td>`).join("");
+    const cells = columns.map(([key, css]) => `<td class="${css} ${key}">${cell(p, key, t)}</td>`).join("");
     return `<tr class="player"><td><button type="button" class="star" data-follow="${p.id}" aria-pressed="${followed}"
-      aria-label="${label}" title="${label}">${followed ? "★" : "☆"}</button></td>${cells}</tr>
-      ${state.open.has(`${section}-${p.id}`) ? detail(p, t, columns.length + 1) : ""}`;
+      aria-label="${label}" title="${label}">${followed ? "★" : "☆"}</button></td>${cells}</tr>`;
   }).join("");
 }
 
@@ -105,7 +91,12 @@ function render() {
   $("changed-filter").hidden = !comparedWith;
 
   const columns = visibleColumns();
-  $("columns").innerHTML = `<th></th>${columns.map(([key, css]) => {
+  const open = $("help").firstElementChild?.open;
+  $("help").innerHTML = abbreviations(t, ["position", "licence", "played", "won", "lost", "gamesWon", "gamesLost", "pct", "points",
+    ...(comparedWith ? ["week"] : []), "initial", "difference"]);
+  $("help").firstElementChild.open = open;
+  document.querySelector("main table").setAttribute("aria-label", t.title);
+  $("columns").innerHTML = `<th><span class="visually-hidden">${t.follow}</span></th>${columns.map(([key, css]) => {
     const sorted = state.sort === key ? ` aria-sort="${state.ascending ? "ascending" : "descending"}"` : "";
     return `<th scope="col" class="${css}"${sorted}><button type="button" data-sort="${key}" title="${t[key][1]}">${t[key][0]}</button></th>`;
   }).join("")}`;
@@ -114,9 +105,9 @@ function render() {
   const filtering = $("search").value.trim() || (comparedWith && $("changed").checked);
   const followed = filtering ? [] : players.filter((p) => preferences.followed.has(p.id));
   const heading = (text) => `<tr class="section"><td colspan="${columns.length + 1}">${text}</td></tr>`;
-  $("followed").innerHTML = followed.length ? heading(t.followed) + rows(followed, t, "followed") : "";
+  $("followed").innerHTML = followed.length ? heading(t.followed) + rows(followed, t) : "";
   $("players").innerHTML = (followed.length ? heading(t.everyone) : "")
-    + (rows(players, t, "all") || `<tr class="empty"><td colspan="${columns.length + 1}">${t.empty}</td></tr>`);
+    + (rows(players, t) || `<tr class="empty"><td colspan="${columns.length + 1}">${t.empty}</td></tr>`);
   $("count").textContent = t.count(players.length);
 }
 
@@ -124,7 +115,6 @@ async function showSeason(season) {
   const data = await getJson(season);
   if ($("season").value !== season) return; // another season was chosen meanwhile
   state.data = { ...data, players: data.players.map(prepare) };
-  state.open.clear();
   if (state.sort === "week" && !data.comparedWith) Object.assign(state, { sort: "position", ascending: true });
   render();
 }
@@ -139,7 +129,7 @@ $("changed").addEventListener("change", render);
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
-  const { lang, sort, follow, open } = button.dataset;
+  const { lang, sort, follow } = button.dataset;
   if (lang) {
     setLanguage(lang);
   } else if (sort) {
@@ -147,8 +137,6 @@ document.addEventListener("click", (event) => {
     state.sort = sort;
   } else if (follow) {
     toggleFollowed(follow);
-  } else if (open) {
-    state.open.delete(open) || state.open.add(open);
   } else return;
 
   // Rendering replaces the buttons, so give focus back to the same one.

@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <title>Rànquing de veterans</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
+<script>if (localStorage.getItem("theme") === "light") document.documentElement.dataset.theme = "light";</script>
 <script src="common.js" defer></script>
 <script src="matches.js" defer></script>
 <script src="league.js" defer></script>
@@ -28,6 +29,7 @@
       <button type="button" data-lang="ca" lang="ca">Català</button>
       <button type="button" data-lang="es" lang="es">Castellano</button>
     </div>
+    <button type="button" id="theme"></button>
   </div>
 </header>
 <main id="content"></main>

@@ -65,6 +65,17 @@ class Build(unittest.TestCase):
         seasons = json.loads((self.root / "dist" / "data" / "seasons.json").read_text())
         self.assertEqual(seasons, ["2627", "2526"])
 
+    def test_pages_ask_for_the_current_version_of_each_file(self):
+        self.snapshot("2627", "2026-12-14T100000", row(1, "10", 200))
+        (self.root / "site" / "index.html").write_text('<script src="app.js"></script><a href="league.html">')
+        pages = []
+        for script in ("one", "two"):
+            (self.root / "site" / "app.js").write_text(script)
+            build(self.root / "dist", self.root)
+            pages.append((self.root / "dist" / "index.html").read_text())
+        self.assertRegex(pages[0], r'^<script src="app\.js\?v=[0-9a-f]{8}"></script><a href="league\.html">$')
+        self.assertNotEqual(pages[0], pages[1])
+
     def test_history_is_per_season(self):
         self.snapshot("2526", "2026-06-08T100000", row(1, "10", 500))
         self.snapshot("2627", "2026-12-07T100000", row(1, "10", 100))

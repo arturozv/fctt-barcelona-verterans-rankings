@@ -26,20 +26,23 @@ function render() {
     return;
   }
   $("name").textContent = player.name;
-  $("status").textContent = `${t.licence[1]} ${id} · ${player.teams[0].club}`;
+  $("status").innerHTML = `${t.licence[1]} ${escapeHtml(id)}<br>${[...player.teams].sort((a, b) => b.played - a.played)
+    .map((team) => `${teamLink(season, team.division, team.club)} (${escapeHtml(team.division)})`).join("<br>")}`;
   const followed = preferences.followed.has(id);
   $("follow").textContent = followed ? "★" : "☆";
   $("follow").setAttribute("aria-pressed", followed);
   $("follow").title = followed ? t.unfollow : t.follow;
   $("follow").setAttribute("aria-label", `${$("follow").title}: ${player.name}`);
   renderStats(t);
-  renderChart(t);
+  $("evolution").hidden = data.points.length < 2; // one ranking makes no trend
+  if (data.points.length > 1) renderChart(t);
   $("analysis").hidden = !data.matches.some(isSingles);
   renderRivals(t);
   renderCloseness(t);
   renderMatches(t);
   renderLog(t);
   renderTeams(t);
+  $("help").innerHTML = abbreviations(t, ["position", "played", "won", "lost", "gamesWon", "gamesLost", "pct"]);
 }
 
 const change = (n) => `<span class="${tone(n)}">${signed(n)}</span>`;
@@ -178,7 +181,7 @@ function renderMatches(t) {
     $("matches").innerHTML = `<p class="muted">${hasReports ? t.noResults : t.noReports}</p>`;
     return;
   }
-  $("matches").innerHTML = `<p class="muted">${t.matchesNote}</p><div class="scroll"><table class="roster">
+  $("matches").innerHTML = `<p class="muted">${t.matchesNote}</p><div class="scroll"><table class="roster" aria-label="${t.matches}">
     <thead><tr><th scope="col" class="text">${t.date}</th><th scope="col" class="text">${t.opponent}</th>
       <th scope="col">${t.result}</th><th scope="col" class="text medium">${t.games}</th></tr></thead>
     <tbody>${matches.map((m) => {
@@ -201,6 +204,7 @@ function renderLog(t) {
     .reverse();
   const head = [t.date, t.points[0], t.change, t.played[0], t.won[0], t.position[0]];
   const titles = ["", "", "", t.played[1], t.won[1], t.position[1]];
+  $("log").setAttribute("aria-label", t.log);
   $("log").innerHTML = `<thead><tr>${head.map((h, i) => `<th scope="col" class="${i ? "" : "text"}" title="${titles[i]}">${h}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(({ now, before }) => `<tr><td class="text">${shortDate(now.date)}</td><td class="points">${now.points}</td>
       <td>${change(now.points - before.points)}</td><td>${now.played - before.played}</td><td>${now.won - before.won}</td>
@@ -209,11 +213,13 @@ function renderLog(t) {
 }
 
 function renderTeams(t) {
-  const keys = ["club", "division", "played", "won", "lost", "wonPct", "gamesWon", "gamesLost", "gamesPct"];
-  $("teams").innerHTML = `<thead><tr>${keys.map((key, i) => `<th scope="col" class="${i < 2 ? "text" : ""}" title="${t[key][1]}">${t[key][0]}</th>`).join("")}</tr></thead>
-    <tbody>${data.player.teams.map((team) => `<tr><td class="text">${teamLink(data.season, team.division, team.club)}</td><td class="text">${escapeHtml(team.division)}</td>
+  const columns = [["club", "text"], ["division", "text medium"], ["played", ""], ["won", ""], ["lost", ""], ["wonPct", ""],
+    ["gamesWon", "medium"], ["gamesLost", "medium"], ["gamesPct", "medium"]];
+  $("teams").setAttribute("aria-label", t.teams);
+  $("teams").innerHTML = `<thead><tr>${columns.map(([key, css]) => `<th scope="col" class="${css}" title="${t[key][1]}">${t[key][0]}</th>`).join("")}</tr></thead>
+    <tbody>${data.player.teams.map((team) => `<tr><td class="text">${teamLink(data.season, team.division, team.club)}<div class="muted narrow">${escapeHtml(team.division)}</div></td><td class="text medium">${escapeHtml(team.division)}</td>
       <td>${team.played}</td><td>${team.won}</td><td>${team.lost}</td><td>${percent(team.won, team.lost)}%</td>
-      <td>${team.games_won}</td><td>${team.games_lost}</td><td>${percent(team.games_won, team.games_lost)}%</td></tr>`).join("")}</tbody>`;
+      <td class="medium">${team.games_won}</td><td class="medium">${team.games_lost}</td><td class="medium">${percent(team.games_won, team.games_lost)}%</td></tr>`).join("")}</tbody>`;
 }
 
 // Round steps (1, 2 or 5 × 10ⁿ) giving at most about five gridlines.
@@ -319,11 +325,11 @@ for (const button of document.querySelectorAll("[data-lang]")) {
 let chartWidth = 0;
 new ResizeObserver(([entry]) => {
   if (data?.player && entry.contentRect.width !== chartWidth) {
-    renderChart(TEXTS[preferences.lang]);
+    if (data.points.length > 1) renderChart(TEXTS[preferences.lang]);
     renderRivals(TEXTS[preferences.lang]);
   }
   chartWidth = entry.contentRect.width;
-}).observe($("chart"));
+}).observe($("player"));
 
 renderTexts();
 loadSeasons().then(showSeason).catch(showError);
