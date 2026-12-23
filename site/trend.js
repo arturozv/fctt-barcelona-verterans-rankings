@@ -30,7 +30,7 @@ const rankedAt = (teams, i) => [...teams].sort((a, b) => b.points[i] - a.points[
 function trendSection(trend, season, division, t, ownNote, current) {
   if (!trend) return "";
   const { teams, rounds, own, adjusted } = trend;
-  const legend = rankedAt(teams, rounds.length).map((team) => `<li${team === own ? ' class="own"' : ""}>${swatch(team)}
+  const legend = rankedAt(teams, rounds.length).map((team) => `<li data-team="${teams.indexOf(team)}"${team === own ? ' class="own"' : ""}>${swatch(team)}
     ${team.name === current ? escapeHtml(team.name) : teamLink(season, division, team.name)} <span class="muted">${team.points[rounds.length]}</span></li>`);
   return `<section><h2 id="trend">${t.trend}</h2><p class="muted">${[t.trendNote, own && ownNote, t.trendTies, adjusted && t.trendAdjustment].filter(Boolean).join(" ")}</p>
     <div id="chart" class="chart"></div><ul class="teams-legend">${legend.join("")}</ul></section>`;
@@ -62,10 +62,10 @@ function drawTrend(trend, t) {
     ${second > 0 ? `<line class="grid" x1="${x(second)}" x2="${x(second)}" y1="${edge.top}" y2="${height - edge.bottom}"/>
       <text x="${x(second) + 6}" y="12">${t.phase(2)}</text>` : ""}
     <line id="crosshair" y1="${edge.top}" y2="${height - edge.bottom}" visibility="hidden"/>
-    ${teams.map((team, n) => `<polyline class="line${team === own ? " own-team" : ""}" style="stroke:${team.color}" points="${path(team, n)}"/>`).reverse().join("")}
-    ${own ? `<circle cx="${x(last)}" cy="${y(own.points[last])}" r="5"/>
+    ${teams.map((team, n) => `<polyline data-team="${n}" class="line${team === own ? " own-team" : ""}" style="stroke:${team.color}" points="${path(team, n)}"/>`).reverse().join("")}
+    ${own ? `<circle data-team="0" cx="${x(last)}" cy="${y(own.points[last])}" r="5"/>
     <circle id="active" r="7" visibility="hidden"/>
-    <text class="end" x="${x(last) + 10}" y="${y(own.points[last])}" dy="0.35em">${own.points[last]}</text>` : ""}
+    <text data-team="0" class="end" x="${x(last) + 10}" y="${y(own.points[last])}" dy="0.35em">${own.points[last]}</text>` : ""}
   </svg><div id="tooltip" class="tooltip" hidden></div>`;
 
   const svg = box.firstElementChild;
@@ -120,4 +120,12 @@ function renderTrend(trend, t) {
   shownTrend = trend;
   drawTrend(trend, t);
   resize.observe($("chart"));
+  // Pointing at a team in the legend, or reaching it with the keyboard, fades the others in the chart.
+  const highlight = (index) => {
+    for (const mark of $("chart").querySelectorAll("[data-team]")) mark.classList.toggle("faded", index !== undefined && mark.dataset.team !== index);
+  };
+  for (const item of $("chart").nextElementSibling.children) {
+    for (const type of ["mouseenter", "focusin"]) item.addEventListener(type, () => highlight(item.dataset.team));
+    for (const type of ["mouseleave", "focusout"]) item.addEventListener(type, () => highlight());
+  }
 }

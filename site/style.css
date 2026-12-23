@@ -104,6 +104,8 @@ dd > .up, dd > .down, dd > .muted:only-child { font-size: inherit; }
 #crosshair, .crosshair { stroke: var(--muted); }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart .own-team { stroke-width: 4; }
+.chart [data-team] { transition: opacity 0.15s; }
+.chart .faded { opacity: 0.12; }
 .chart .undated { stroke-dasharray: 2 5; }
 .chart circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .tooltip { position: absolute; pointer-events: none; padding: 6px 10px; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
