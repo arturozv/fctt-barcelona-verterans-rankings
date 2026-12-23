@@ -77,17 +77,21 @@ dd > .up, dd > .down, dd > .muted:only-child { font-size: inherit; }
 .scroll th { padding: 7px 10px; }
 .scroll td { padding: 7px 10px; }
 .scroll td.text { white-space: nowrap; }
-#chart { position: relative; height: 260px; }
-#chart svg { display: block; touch-action: pan-y; }
-#chart text { fill: var(--muted); font-size: 12px; }
-#chart .end { fill: var(--text); font-size: 13px; font-weight: 600; }
-#chart .grid { stroke: var(--line); }
+.chart { position: relative; }
+#chart { height: 260px; }
+.chart svg { display: block; touch-action: pan-y; }
+.chart text { fill: var(--muted); font-size: 12px; }
+.chart .end { fill: var(--text); font-size: 13px; font-weight: 600; }
+.chart .grid { stroke: var(--line); }
 #crosshair { stroke: var(--muted); }
-#chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-#chart .undated { stroke-dasharray: 2 5; }
-#chart circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
-#tooltip { position: absolute; pointer-events: none; padding: 6px 10px; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#tooltip div { color: var(--muted); font-size: 12px; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .other { stroke: var(--muted); stroke-width: 1.5; opacity: 0.4; }
+.chart .undated { stroke-dasharray: 2 5; }
+.chart circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.tooltip { position: absolute; pointer-events: none; padding: 6px 10px; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tooltip div { color: var(--muted); font-size: 12px; }
+.tooltip div:has(span + span) { display: flex; justify-content: space-between; gap: 14px; }
+.tooltip .own { color: var(--text); font-weight: 600; }
 
 /* Menu, league and team pages */
 nav { display: flex; gap: 18px; margin-bottom: 8px; }
@@ -126,6 +130,33 @@ td a:hover { color: var(--accent); }
 .nowrap, .scroll .roster td.when { white-space: nowrap; }
 .rating { padding: 1px 5px; border-radius: 4px; background: var(--points); font-size: 12px; font-weight: 600; }
 .narrow { display: none; }
+
+/* Charts made of bars and marks */
+.chart .won { fill: var(--up); }
+.chart .lost { fill: var(--down); }
+.chart .own-points { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 4; }
+.bars { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; gap: 8px 12px; max-width: 560px; font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 2px; height: 14px; }
+.bar span { min-width: 3px; }
+.bar span:last-child { border-radius: 0 4px 4px 0; }
+.bar .won, .mark.won { background: var(--up); }
+.bar .lost { background: var(--down); }
+.bar .rating-bar { background: var(--accent); }
+.mark { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; }
+.mark.lost { border: 2px solid var(--down); }
+.legend { display: inline-flex; gap: 14px; margin: 0 0 8px; }
+.rivals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; max-width: 760px; margin-bottom: 12px; }
+.rivals ul { margin: 0; padding: 0; list-style: none; }
+.rivals li { padding: 5px 0; }
+.rivals .bar { height: 8px; margin-top: 3px; }
+.rivals .who { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.rivals a, .bars a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.scroll .rounds { min-width: 0; }
+.scroll .rounds th, .scroll .rounds td { padding: 6px 5px; text-align: center; }
+.scroll .rounds th:first-child { position: sticky; left: 0; z-index: 2; padding-right: 10px; background: var(--bg); text-align: left; white-space: nowrap; }
+.scroll .rounds tbody th { box-shadow: none; border-bottom: 1px solid var(--line); font-weight: 400; }
+.rounds a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.rounds td .mark { display: block; margin: 2px auto; }
 
 @media (max-width: 1000px) { .wide { display: none; } }
 @media (max-width: 860px) {

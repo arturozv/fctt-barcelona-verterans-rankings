@@ -34,6 +34,9 @@ function render() {
   $("follow").setAttribute("aria-label", `${$("follow").title}: ${player.name}`);
   renderStats(t);
   renderChart(t);
+  $("analysis").hidden = !data.matches.some(isSingles);
+  renderRivals(t);
+  renderCloseness(t);
   renderMatches(t);
   renderLog(t);
   renderTeams(t);
@@ -67,6 +70,106 @@ function findMatches(league, reports) {
         games: atHome ? games : games.map(([h, a]) => [a, h]),
       };
     }))).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+const isSingles = (match) => !match.partner.length;
+
+// One dot per singles match at the rival's points, wins above losses.
+function renderRivals(t) {
+  const { player, names, ratings } = data;
+  const box = $("rivals");
+  const width = box.clientWidth;
+  const dots = data.matches.filter((m) => isSingles(m) && ratings.has(m.opponents[0])).map((m) => {
+    const [won, lost] = gamesWon(m.games);
+    return { ...m, points: ratings.get(m.opponents[0]), won: won > lost, score: `${won}–${lost}` };
+  }).sort((a, b) => a.points - b.points);
+  if (!dots.length || !width) {
+    box.innerHTML = "";
+    return;
+  }
+  const edge = { left: 72, right: 16, top: 26, bottom: 26 };
+  const values = [player.points, ...dots.map((d) => d.points)];
+  const step = niceStep(Math.max(...values) - Math.min(...values));
+  const low = Math.floor(Math.min(...values) / step) * step;
+  const high = Math.max(Math.ceil(Math.max(...values) / step) * step, low + step);
+  const x = (points) => edge.left + ((points - low) / (high - low)) * (width - edge.left - edge.right);
+
+  // Dots that would overlap are stacked.
+  const size = 13;
+  const rows = [true, false].map((won) => {
+    const levels = [];
+    for (const dot of dots.filter((d) => d.won === won)) {
+      dot.x = x(dot.points);
+      dot.level = levels.findIndex((end) => dot.x - end >= size);
+      if (dot.level < 0) dot.level = levels.length;
+      levels[dot.level] = dot.x;
+    }
+    return { won, height: Math.max(levels.length, 1) * size + 24 };
+  });
+  let bottom = edge.top;
+  for (const row of rows) {
+    bottom += row.height;
+    row.base = bottom;
+    for (const dot of dots.filter((d) => d.won === row.won)) dot.y = bottom - 12 - size / 2 - dot.level * size;
+  }
+  const height = bottom + edge.bottom;
+  const ticks = Array.from({ length: Math.round((high - low) / step) + 1 }, (_, i) => low + i * step);
+  const own = x(player.points);
+  const describe = (d) => `${names.get(d.opponents[0])}, ${d.points}, ${d.score}`;
+  const summary = `${t.rivalPoints}. ${rows.map((row) => `${row.won ? t.wins : t.losses}: ${dots.filter((d) => d.won === row.won).map(describe).join("; ") || 0}`).join(". ")}. ${t.browseMatches}`;
+  box.innerHTML = `<svg width="${width}" height="${height}" tabindex="0" role="img" aria-label="${escapeHtml(summary)}">
+    ${ticks.map((v) => `<line class="grid" x1="${x(v)}" x2="${x(v)}" y1="${edge.top}" y2="${bottom}"/>
+      <text x="${x(v)}" y="${height - 6}" text-anchor="middle">${v}</text>`).join("")}
+    ${rows.map((row) => `<line class="grid" x1="0" x2="${width - edge.right}" y1="${row.base}" y2="${row.base}"/>
+      <text x="0" y="${row.base - row.height / 2}" dy="0.35em">${row.won ? t.wins : t.losses}</text>`).join("")}
+    <line class="own-points" x1="${own}" x2="${own}" y1="${edge.top - 6}" y2="${bottom}"/>
+    <text class="end" x="${own}" y="13" text-anchor="${own > width / 2 ? "end" : "start"}">${t.ownPoints(player.points)}</text>
+    ${dots.map((d) => `<circle class="${d.won ? "won" : "lost"}" cx="${d.x}" cy="${d.y}" r="6"/>`).join("")}
+  </svg><div class="tooltip" hidden></div>`;
+
+  const [svg, tooltip] = box.children;
+  const circles = svg.querySelectorAll("circle");
+  let current = dots.length - 1;
+  const hide = () => {
+    tooltip.hidden = true;
+    circles[current].setAttribute("r", 6);
+  };
+  const show = (i) => {
+    hide();
+    current = i;
+    const d = dots[i];
+    circles[i].setAttribute("r", 8);
+    tooltip.innerHTML = `<strong>${escapeHtml(names.get(d.opponents[0]))}</strong> ${d.points}
+      <div>${d.score} ${(d.won ? t.win : t.loss)[1]} · ${shortDate(`${d.date}T12:00`)}</div>`;
+    tooltip.hidden = false;
+    tooltip.style.left = `${Math.max(0, Math.min(d.x - tooltip.offsetWidth / 2, width - tooltip.offsetWidth))}px`;
+    const above = d.y - tooltip.offsetHeight - 12;
+    tooltip.style.top = `${above >= 0 ? above : d.y + 12}px`;
+  };
+  const nearest = (event) => {
+    const area = svg.getBoundingClientRect();
+    const distance = (d) => Math.hypot(d.x - event.clientX + area.left, d.y - event.clientY + area.top);
+    show(dots.reduce((best, d, i) => (distance(d) < distance(dots[best]) ? i : best), 0));
+  };
+  svg.addEventListener("pointermove", nearest);
+  svg.addEventListener("pointerdown", nearest);
+  svg.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && hide());
+  svg.addEventListener("focus", () => show(current));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", (event) => {
+    const next = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: dots.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    show(Math.max(0, Math.min(next, dots.length - 1)));
+  });
+}
+
+function renderCloseness(t) {
+  const scores = data.matches.filter(isSingles).map((m) => gamesWon(m.games).join("–"));
+  const rows = ["3–0", "3–1", "3–2", "2–3", "1–3", "0–3"].map((score) => [score, scores.filter((s) => s === score).length]);
+  const most = Math.max(...rows.map(([, count]) => count));
+  $("closeness").innerHTML = rows.map(([score, count], i) => `<span>${score} <span class="${i < 3 ? "up" : "down"}">${(i < 3 ? t.win : t.loss)[0]}</span></span>
+    <div class="bar">${count ? `<span class="${i < 3 ? "won" : "lost"}" style="width:${(100 * count) / most}%"></span>` : ""}</div><span>${count}</span>`).join("");
 }
 
 function renderMatches(t) {
@@ -157,7 +260,7 @@ function renderChart(t) {
     ${dots.map((i) => `<circle cx="${xs[i]}" cy="${y(values[i])}" r="5"/>`).join("")}
     <circle id="active" r="7" visibility="hidden"/>
     <text class="end" x="${xs[last] + 10}" y="${y(values[last])}" dy="0.35em">${values[last]}</text>
-  </svg><div id="tooltip" hidden></div>`;
+  </svg><div id="tooltip" class="tooltip" hidden></div>`;
 
   const svg = box.firstElementChild;
   const [crosshair, active, tooltip] = ["crosshair", "active", "tooltip"].map($);
@@ -215,7 +318,10 @@ for (const button of document.querySelectorAll("[data-lang]")) {
 }
 let chartWidth = 0;
 new ResizeObserver(([entry]) => {
-  if (data?.player && entry.contentRect.width !== chartWidth) renderChart(TEXTS[preferences.lang]);
+  if (data?.player && entry.contentRect.width !== chartWidth) {
+    renderChart(TEXTS[preferences.lang]);
+    renderRivals(TEXTS[preferences.lang]);
+  }
   chartWidth = entry.contentRect.width;
 }).observe($("chart"));
 
