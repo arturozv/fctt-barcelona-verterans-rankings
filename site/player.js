@@ -45,6 +45,7 @@ function render() {
   renderLog(t);
   renderTeams(t);
   $("help").innerHTML = abbreviations(t, ["position", "played", "won", "lost", "gamesWon", "gamesLost", "pct"]);
+  addSectionLinks(t);
 }
 
 // Return this player's individual matches, latest first, as seen from their side.

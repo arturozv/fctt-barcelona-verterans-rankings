@@ -28,7 +28,8 @@ const TEXTS = {
     matches: "Partits", opponent: "Rival", result: "Resultat", games: "Jocs", doublesWith: "Dobles amb",
     showMatches: "Mostra els partits individuals", noReports: "No hi ha partits individuals d'aquesta temporada.",
     matchesNote: "Segons les actes de la federació. Els dobles no compten per al rànquing. Al costat de cada rival, els seus punts de rànquing actuals.",
-    trend: "Punts de lliga per jornada", trendNote: "Punts de lliga acumulats després de cada jornada. La línia gruixuda és la d'aquest equip. Les línies estan una mica separades perquè es vegin els empats.",
+    trend: "Punts de lliga per jornada", trendNote: "Punts de lliga acumulats després de cada jornada.", trendOwn: "La línia gruixuda és la d'aquest equip.", trendYours: "La línia gruixuda és la del teu equip o la del que segueixes.", trendTies: "Les línies estan una mica separades perquè es vegin els empats.",
+    copyLink: "Copia l'enllaç a aquesta secció", linkCopied: "Enllaç copiat", linkInAddress: "L'enllaç és a la barra d'adreces",
     trendAdjustment: "El gràfic no inclou l'ajust de punts de la classificació.",
     rivalPoints: "Resultats segons els punts del rival", rivalPointsNote: "Cada cercle és un partit individual, segons els punts de rànquing actuals del rival.",
     ownPoints: (n) => `Els seus punts: ${n}`, wins: "Guanyats", losses: "Perduts", browseMatches: "Fes servir les fletxes per recórrer els partits.",
@@ -94,7 +95,8 @@ const TEXTS = {
     matches: "Partidos", opponent: "Rival", result: "Resultado", games: "Juegos", doublesWith: "Dobles con",
     showMatches: "Muestra los partidos individuales", noReports: "No hay partidos individuales de esta temporada.",
     matchesNote: "Según las actas de la federación. Los dobles no cuentan para el ranking. Junto a cada rival, sus puntos de ranking actuales.",
-    trend: "Puntos de liga por jornada", trendNote: "Puntos de liga acumulados tras cada jornada. La línea gruesa es la de este equipo. Las líneas están un poco separadas para que se vean los empates.",
+    trend: "Puntos de liga por jornada", trendNote: "Puntos de liga acumulados tras cada jornada.", trendOwn: "La línea gruesa es la de este equipo.", trendYours: "La línea gruesa es la de tu equipo o la del que sigues.", trendTies: "Las líneas están un poco separadas para que se vean los empates.",
+    copyLink: "Copia el enlace a esta sección", linkCopied: "Enlace copiado", linkInAddress: "El enlace está en la barra de direcciones",
     trendAdjustment: "El gráfico no incluye el ajuste de puntos de la clasificación.",
     rivalPoints: "Resultados según los puntos del rival", rivalPointsNote: "Cada círculo es un partido individual, según los puntos de ranking actuales del rival.",
     ownPoints: (n) => `Sus puntos: ${n}`, wins: "Ganados", losses: "Perdidos", browseMatches: "Usa las flechas para recorrer los partidos.",
@@ -251,6 +253,37 @@ const playerLinks = (players, season, names, points) => players.map((p) => (name
   : escapeHtml(p))).join(" / ");
 const gamesWon = (games) => [games.filter(([h, a]) => h > a).length, games.filter(([h, a]) => a > h).length];
 const gameScores = (games) => games.map((game) => `<span class="nowrap">${game.join("–")}</span>`).join(", ");
+
+// Add a link to every section with an id. Pages call this after rendering, and the first time go to the address's section.
+const LINK_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>';
+let arrived = false;
+function addSectionLinks(t) {
+  for (const heading of document.querySelectorAll("h2[id], h3[id], .section td[id]")) {
+    const label = escapeHtml(`${t.copyLink}: ${heading.textContent.trim()}`);
+    heading.insertAdjacentHTML("beforeend", ` <a class="anchor" href="#${heading.id}" title="${t.copyLink}" aria-label="${label}">${LINK_ICON}</a>`);
+  }
+  if (!arrived) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  arrived = true;
+}
+
+const notice = document.createElement("div");
+notice.id = "notice";
+notice.setAttribute("role", "status");
+document.body.append(notice);
+let noticeTimer;
+document.addEventListener("click", async (event) => {
+  const link = event.target.closest(".anchor");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  const url = new URL(location.href);
+  url.searchParams.set("season", $("season").value); // still the same section when a new season starts
+  url.hash = link.hash;
+  history.replaceState(null, "", url);
+  const t = TEXTS[preferences.lang];
+  notice.textContent = await navigator.clipboard.writeText(url.href).then(() => t.linkCopied, () => t.linkInAddress);
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.textContent = ""; }, 2500);
+});
 
 // Point the menu to the season being shown, and the footer to its original data.
 function setSeasonLinks(season, source = `lligues${season}/ranquing/absolut_veterans.pdf`) {

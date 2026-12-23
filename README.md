@@ -145,6 +145,8 @@ matches, standings and ranked players. Reports only give names. `build.py` looks
 team's ranked players, and leaves the name without a link when in doubt. A team is a name within a division, as in the ranking: last season's
 play-offs mix divisions, so there a name can stand for two teams of the same club, and the page says so.
 
+Every section heading has an `id` that is the same in both languages, and `addSectionLinks` in `common.js` puts next to it
+the link to copy. Keep the ids when changing a page, so that shared links still work.
 The chances of finishing in the top 4, staying up or being promoted (`collector/chances.py`) are the percentage of teams
 that did it with the same points after the same number of matches. `data/outcomes.json` has those totals for the 2022/23 to
 2025/26 seasons, taken once from the calendars, without any team. It is the only data shared between seasons. "Guaranteed"

@@ -108,11 +108,12 @@ function render() {
   const players = visiblePlayers();
   const filtering = $("search").value.trim() || (comparedWith && $("changed").checked);
   const followed = filtering ? [] : players.filter((p) => preferences.followed.has(p.id));
-  const heading = (text) => `<tr class="section"><td colspan="${columns.length + 1}">${text}</td></tr>`;
-  $("followed").innerHTML = followed.length ? heading(t.followed) + rows(followed, t) : "";
-  $("players").innerHTML = (followed.length ? heading(t.everyone) : "")
+  const heading = (id, text) => `<tr class="section"><td colspan="${columns.length + 1}" id="${id}">${text}</td></tr>`;
+  $("followed").innerHTML = followed.length ? heading("followed-players", t.followed) + rows(followed, t) : "";
+  $("players").innerHTML = (followed.length ? heading("all-players", t.everyone) : "")
     + (rows(players, t) || `<tr class="empty"><td colspan="${columns.length + 1}">${t.empty}</td></tr>`);
   $("count").textContent = t.count(players.length);
+  addSectionLinks(t);
 }
 
 async function showSeason(season) {

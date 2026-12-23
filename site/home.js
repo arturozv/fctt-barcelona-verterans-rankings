@@ -31,15 +31,16 @@ function render() {
   const latest = own.filter((team) => team.results.length).sort((a, b) => when(b.results[0]).localeCompare(when(a.results[0])));
   const favourites = favouriteTeams(season, ranking);
   $("content").innerHTML = `
-    <section><h2>${next.length > 1 ? t.next : t.nextMatch}</h2>${next.map((team) => oneMatch(team, team.next, t)).join("") || `<p class="muted">${t.noNext}</p>`}</section>
-    <section><h2>${t.yourRanking}</h2><dl id="stats">${playerStats(player, ranking.comparedWith, t)}</dl>
+    <section><h2 id="next">${next.length > 1 ? t.next : t.nextMatch}</h2>${next.map((team) => oneMatch(team, team.next, t)).join("") || `<p class="muted">${t.noNext}</p>`}</section>
+    <section><h2 id="ranking">${t.yourRanking}</h2><dl id="stats">${playerStats(player, ranking.comparedWith, t)}</dl>
       <p><a href="player.html?season=${season}&id=${player.id}">${t.profile}</a></p></section>
     <div class="columns">
-      <section>${main.group ? `<h2>${t.standings} · ${groupLink(main.group, t)}</h2>${standingsTable(main.group, season, t, { favourites })}${main.group.chances ? `<h3>${t.chances}</h3>${teamChances(main.group, main.name, t)}` : ""}${leagueHelp(t)}` : ""}
-        ${others.length ? `<h3>${t.otherTeams}</h3><ul class="own-matches">${others.map((team) => teamLine(team, t)).join("")}</ul>` : ""}</section>
-      <section><h2>${t.latest}</h2>${latest.map((team) => oneMatch(team, team.results[0], t) + ownMatches(team.results[0], t)).join("") || `<p class="muted">${t.noResults}</p>`}</section>
+      <section>${main.group ? `<h2 id="standings">${t.standings} · ${groupLink(main.group, t)}</h2>${standingsTable(main.group, season, t, { favourites })}${main.group.chances ? `<h3 id="chances">${t.chances}</h3>${teamChances(main.group, main.name, t)}` : ""}${leagueHelp(t)}` : ""}
+        ${others.length ? `<h3 id="other-teams">${t.otherTeams}</h3><ul class="own-matches">${others.map((team) => teamLine(team, t)).join("")}</ul>` : ""}</section>
+      <section><h2 id="results">${t.latest}</h2>${latest.map((team) => oneMatch(team, team.results[0], t) + ownMatches(team.results[0], t)).join("") || `<p class="muted">${t.noResults}</p>`}</section>
     </div>
     ${following(own, t)}`;
+  addSectionLinks(t);
 }
 
 const groupLink = (group, t) => `<a href="${escapeHtml(groupUrl(data.season, group.id))}">${escapeHtml(`Veterans ${group.division} · ${groupLabel(group, t)}`)}</a>`;
@@ -99,7 +100,7 @@ function following(own, t) {
     ${["position", "name", "points", "difference"].map((key) => `<th scope="col" class="${key === "name" ? "text" : ""}" title="${t[key][1]}">${t[key][0]}</th>`).join("")}</tr></thead>
     <tbody>${players.map((p) => `<tr><td class="position">${p.position}</td><td class="text">${playerLink(season, p)}</td>
       <td class="points">${p.points}</td><td>${change(p.points - p.initial)}</td></tr>`).join("")}</tbody></table></div>`;
-  return `<section><h2>${t.following}</h2>${players.length ? table : ""}
+  return `<section><h2 id="following">${t.following}</h2>${players.length ? table : ""}
     ${teams.map((team) => `<h3>${teamLink(season, team.division, team.name)}</h3>${[team.next, team.results[0]].filter(Boolean).map((m) => oneMatch(team, m, t)).join("")}`).join("")}
     ${players.length || teams.length ? "" : `<p class="muted">${t.followHint}</p>`}</section>`;
 }

@@ -83,10 +83,10 @@ function groupChances(group, season, t, favourites) {
       <td class="points">${team.points}</td>${names.map((_, i) => `<td>${chance.now ? share(chance.now, i) : "–"}</td>`).join("")}
       ${final ? `<td class="medium muted">${chance.now ? total(chance.now) : "–"}</td>` : ""}<td class="certainty">${certainty(chance, team.points, t) || chance.guaranteed}</td></tr>`;
   }).join("");
-  return `<section><h2>${t.chances}${final ? "" : ` · ${t.chanceOf[kind][0]}`}</h2><p class="muted">${t.chanceRules[kind]}${final ? "" : ` ${t.noChances}`}</p>
+  return `<section><h2 id="chances">${t.chances}${final ? "" : ` · ${t.chanceOf[kind][0]}`}</h2><p class="muted">${t.chanceRules[kind]}${final ? "" : ` ${t.noChances}`}</p>
     <div class="columns"><div><div class="scroll"><table class="chances" aria-label="${t.chances}"><thead><tr><th scope="col" class="text">${t.teams}</th><th scope="col" title="${t.leaguePoints[1]}">${t.leaguePoints[0]}</th>
       ${names.map((name) => `<th scope="col">${name}</th>`).join("")}${final ? `<th scope="col" class="medium" title="${t.cases[1]}">${t.cases[0]}</th>` : ""}<th scope="col">${t.guaranteed}</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-    ${final ? `<div><h3>${t.finalChances}</h3>${finalChancesTable(group.chances, t)}</div>` : ""}</div>
+    ${final ? `<div><h3 id="final-points">${t.finalChances}</h3>${finalChancesTable(group.chances, t)}</div>` : ""}</div>
     ${final ? `<p class="muted">${t.chancesNote}</p>` : ""}</section>`;
 }
 
@@ -114,8 +114,8 @@ function teamChances(group, name, t) {
 }
 
 // Matches carry their group in `match.group`. `team` marks whose matches they are;
-// `heading(match)` starts a new section whenever its text changes.
-function matchTable(matches, season, t, { label, team, heading, venues, reports = {}, names, compare } = {}) {
+// `heading(match)` starts a new section whenever its text changes, with the id `headingId(match)`.
+function matchTable(matches, season, t, { label, team, heading, headingId, venues, reports = {}, names, compare } = {}) {
   const name = (match, side) => {
     const own = match[side];
     if (own === "BYE" || own === team) return escapeHtml(own);
@@ -133,7 +133,7 @@ function matchTable(matches, season, t, { label, team, heading, venues, reports 
   let section;
   return `<div class="scroll"><table class="matches" aria-label="${label}"><tbody>${matches.map((match) => {
     const title = heading?.(match);
-    const start = title !== section ? `<tr class="section"><td colspan="4">${title}</td></tr>` : "";
+    const start = title !== section ? `<tr class="section"><td colspan="4"${headingId ? ` id="${headingId(match)}"` : ""}>${title}</td></tr>` : "";
     section = title;
     const [home, away] = match.score || [0, 0];
     const note = match.note === "C.Camp" ? t.fieldChange : match.note;

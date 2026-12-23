@@ -15,20 +15,23 @@ function render() {
   else renderIndex(t);
 }
 
+const divisionId = (division) => `division-${division.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}`; // 4a "A": division-4a-a
+
 function renderIndex(t) {
   $("heading").textContent = `${t.league} · ${t.standings}`;
   $("status").textContent = resultsUntil(splitMatches(data.groups.flatMap((g) => g.matches)).played, t);
   const favourites = favouriteTeams(data.season, data.ranking);
   // The latest group of each of the reader's teams.
   const own = new Set([...favourites].map((key) => data.groups.find((g) => g.teams.some((team) => teamKey(g.division, team.name) === key))).filter(Boolean));
-  const table = (g, label) => `<div>
-      <h3><a href="${escapeHtml(groupUrl(data.season, g.id))}">${escapeHtml(label)}</a></h3>
+  const table = (g, label, id) => `<div>
+      <h3${id ? ` id="${id}"` : ""}><a href="${escapeHtml(groupUrl(data.season, g.id))}">${escapeHtml(label)}</a></h3>
       ${g.teams.length ? standingsTable(g, data.season, t, { favourites }) : ""}</div>`;
   const divisions = [...new Set(data.groups.map((g) => g.division))];
-  $("content").innerHTML = `<p class="siblings">${divisions.map((division, i) => `<a href="#division-${i}">${escapeHtml(division)}</a>`).join(" ")}</p>
-    ${leagueHelp(t)}${own.size ? `<section><h2>${t.yourGroups}</h2><div class="groups">${[...own].map((g) =>
-      table(g, `Veterans ${g.division} · ${groupLabel(g, t)}`)).join("")}</div></section>` : ""}${divisions.map((division, i) => `<section id="division-${i}"><h2>Veterans ${escapeHtml(division)}</h2>
-    <div class="groups">${data.groups.filter((g) => g.division === division).map((g) => table(g, groupLabel(g, t))).join("")}</div></section>`).join("")}`;
+  $("content").innerHTML = `<p class="siblings">${divisions.map((division) => `<a href="#${divisionId(division)}">${escapeHtml(division)}</a>`).join(" ")}</p>
+    ${leagueHelp(t)}${own.size ? `<section><h2 id="your-groups">${t.yourGroups}</h2><div class="groups">${[...own].map((g) =>
+      table(g, `Veterans ${g.division} · ${groupLabel(g, t)}`)).join("")}</div></section>` : ""}${divisions.map((division) => `<section><h2 id="${divisionId(division)}">Veterans ${escapeHtml(division)}</h2>
+    <div class="groups">${data.groups.filter((g) => g.division === division).map((g) => table(g, groupLabel(g, t), `group-${g.id}`)).join("")}</div></section>`).join("")}`;
+  addSectionLinks(t);
 }
 
 function renderGroup(group, t) {
@@ -38,20 +41,29 @@ function renderGroup(group, t) {
   $("heading").textContent = title;
   $("status").textContent = resultsUntil(played, t);
   const siblings = data.groups.filter((g) => g.division === group.division);
-  const options = { reports: data.reports, names: data.names, heading: (m) => escapeHtml(roundLabel(group, m.round, t)) };
+  const options = { reports: data.reports, names: data.names, heading: (m) => escapeHtml(roundLabel(group, m.round, t)), headingId: (m) => roundId(m) };
   const earlier = splitMatches(siblings.flatMap((g) => g.matches.map((m) => ({ ...m, group: g })))).played;
   const compare = (match) => comparison(match, earlier, data, t);
+  const favourites = favouriteTeams(data.season, data.ranking);
+  const favourite = [...favourites].find((key) => group.teams.some((team) => teamKey(group.division, team.name) === key));
+  const trend = group.teams.length ? buildTrend(siblings.filter((g) => g.teams.length), group, favourite?.split("|")[1]) : null;
+  // A round's link is the same before and after it is played. If it is split, the pending matches get another.
+  const isPlayed = new Set(played.map((m) => m.round));
+  const roundId = (m) => `round-${m.round}${!m.score && isPlayed.has(m.round) ? "-pending" : ""}`;
   // Keep each round together even if one of its matches was moved.
   next.sort((a, b) => a.round - b.round);
   played.sort((a, b) => b.round - a.round);
   $("content").innerHTML = `<p class="siblings">${siblings.map((g) => (g === group ? `<strong>${escapeHtml(groupLabel(g, t))}</strong>`
     : `<a href="${escapeHtml(groupUrl(data.season, g.id))}">${escapeHtml(groupLabel(g, t))}</a>`)).join(" ")}</p>
-    ${group.teams.length ? `<section><h2>${t.standings}</h2>${standingsTable(group, data.season, t, { favourites: favouriteTeams(data.season, data.ranking) })}${leagueHelp(t)}</section>` : ""}
-    ${groupChances(group, data.season, t, favouriteTeams(data.season, data.ranking))}
+    ${group.teams.length ? `<section><h2 id="standings">${t.standings}</h2>${standingsTable(group, data.season, t, { favourites: favourites })}${leagueHelp(t)}</section>` : ""}
+    ${groupChances(group, data.season, t, favourites)}
+    ${trendSection(trend, data.season, group.division, t, t.trendYours)}
     <div class="columns">
-      <section><h2>${t.next}</h2>${next.length ? matchTable(next, data.season, t, { ...options, label: t.next, compare }) : `<p class="muted">${t.noNext}</p>`}</section>
-      <section><h2>${t.results}</h2>${played.length ? matchTable(played, data.season, t, { ...options, label: t.results }) : `<p class="muted">${t.noResults}</p>`}</section>
+      <section><h2 id="next">${t.next}</h2>${next.length ? matchTable(next, data.season, t, { ...options, label: t.next, compare }) : `<p class="muted">${t.noNext}</p>`}</section>
+      <section><h2 id="results">${t.results}</h2>${played.length ? matchTable(played, data.season, t, { ...options, label: t.results }) : `<p class="muted">${t.noResults}</p>`}</section>
     </div>`;
+  renderTrend(trend, t);
+  addSectionLinks(t);
 }
 
 renderTexts();
