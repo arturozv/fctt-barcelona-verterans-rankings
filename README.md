@@ -69,7 +69,7 @@ sequenceDiagram
     participant Pages as GitHub Pages
     actor Visitor
 
-    Note over Job: 07:23, 11:23, 15:23 and 19:23 UTC,<br/>often later, or started by hand
+    Note over Job: 07:23 UTC every day, and every 2 hours around<br/>rounds. Often later, or started by hand
     Job->>Repo: Check out code and saved data
     Job->>RTBTT: Get the ranking PDF
     RTBTT-->>Job: PDF
@@ -107,7 +107,8 @@ A problem in one source makes the job fail, but data collected from the others i
 
 ## Collector
 
-A GitHub Actions job checks the PDF four times a day. When the data has changed it:
+A GitHub Actions job checks the PDF every day, and every two hours (05:23 to 21:23 UTC) from each match day until
+four days later, according to the saved calendars (`collector/in_round.py`). When the data has changed it:
 
 - saves a snapshot in `data/SEASON/TIMESTAMP.csv.gz` (one row per player and team)
 - archives the original PDF in the `pdfs-SEASON` release

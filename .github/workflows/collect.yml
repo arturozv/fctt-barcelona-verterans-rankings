@@ -2,7 +2,8 @@ name: Collect ranking
 
 on:
   schedule:
-    - cron: "23 7,11,15,19 * * *" # UTC
+    - cron: "23 7 * * *" # UTC. Every day, for corrections and calendar changes
+    - cron: "23 5,9,11,13,15,17,19,21 * * *" # only from a match day until 4 days later
   workflow_dispatch:
 
 permissions:
@@ -16,9 +17,26 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  collect:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          run=true
+          case "$SCHEDULE" in *,*) run=$(python3 collector/in_round.py "$SEASON") ;; esac
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
+  collect:
+    needs: check
+    if: needs.check.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25 # more than its steps' limits together, so there is always time to save
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -27,11 +45,14 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python collector/collect.py "$SEASON"
+        timeout-minutes: 3
       # A problem in one source must not stop the other from being saved.
       - run: python collector/collect_league.py "$SEASON"
         if: ${{ !cancelled() }}
+        timeout-minutes: 5
       - run: python collector/collect_reports.py "$SEASON"
         if: ${{ !cancelled() }}
+        timeout-minutes: 12 # 100 reports take about 10
 
       # Archive the PDF before committing: if this fails, the next run retries.
       - name: Save data
