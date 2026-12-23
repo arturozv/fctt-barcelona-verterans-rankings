@@ -45,7 +45,7 @@ function standingsTable(group, season, t, current) {
 
 // Matches carry their group in `match.group`. `team` marks whose matches they are;
 // `heading(match)` starts a new section whenever its text changes.
-function matchTable(matches, season, t, { label, team, heading, venues, reports = {}, names } = {}) {
+function matchTable(matches, season, t, { label, team, heading, venues, reports = {}, names, compare } = {}) {
   const name = (match, side) => {
     const own = match[side];
     if (own === "BYE" || own === team) return escapeHtml(own);
@@ -68,6 +68,8 @@ function matchTable(matches, season, t, { label, team, heading, venues, reports 
     const [home, away] = match.score || [0, 0];
     const note = match.note === "C.Camp" ? t.fieldChange : match.note;
     const venue = venues?.[match.home];
+    const compared = compare && isComparable(match) ? compare(match) : "";
+    const button = compared ? `<button type="button" class="report-toggle" aria-expanded="false">${t.compare}</button>` : "";
     return `${start}<tr>
       <td class="text when">${matchDate(match.date)}${match.time ? ` <span class="time">${match.time}</span>` : ""}
         ${team ? `<div class="muted">${escapeHtml(roundLabel(match.group, match.round, t))}</div>` : ""}</td>
@@ -75,8 +77,34 @@ function matchTable(matches, season, t, { label, team, heading, venues, reports 
       <td class="score">${result(match)}${note ? `<div class="muted">${escapeHtml(note)}</div>` : ""}</td>
       <td class="text${away > home ? " winner" : ""}">${name(match, "away")}</td></tr>
       ${reports[match.id] ? reportRow(reports[match.id], season, names, t) : ""}
-      ${venue ? `<tr class="venue"><td></td><td colspan="3" class="text muted">${escapeHtml(venue)}</td></tr>` : ""}`;
+      ${venue || button ? `<tr class="venue"><td></td><td colspan="3" class="text muted">${venue ? `<div>${escapeHtml(venue)}</div>` : ""}${button}</td></tr>` : ""}
+      ${compared ? `<tr class="report compare" hidden><td colspan="4">${compared}</td></tr>` : ""}`;
   }).join("")}</tbody></table></div>`;
+}
+
+const isComparable = (match) => !match.score && match.date >= today() && match.home !== "BYE" && match.away !== "BYE";
+const playerLink = (season, player) => `<a href="player.html?season=${season}&id=${player.id}">${escapeHtml(player.name)}</a>`;
+
+function teamPlayers(ranking, division, name) {
+  return ranking.players.flatMap((player) => {
+    // A player can be listed twice when two teams of a club share a name.
+    const entries = player.teams.filter((team) => team.division === division && team.club === name);
+    const sum = (field) => entries.reduce((total, team) => total + team[field], 0);
+    return entries.length ? [{ ...player, played: sum("played"), won: sum("won") }] : [];
+  });
+}
+
+// Both teams' players side by side, and the earlier matches between them. `team` goes first.
+function comparison(match, played, { season, ranking, reports, names }, t, team = match.home) {
+  const rival = team === match.home ? match.away : match.home;
+  const sides = [team, rival].map((name) => [name, teamPlayers(ranking, match.group.division, name)]);
+  const most = Math.max(...sides.flatMap(([, players]) => players.map((p) => p.points)));
+  const previous = played.filter((m) => [m.home, m.away].includes(team) && [m.home, m.away].includes(rival));
+  return `<div class="rivals">${sides.map(([name, players]) => `<div><h3>${escapeHtml(name)}</h3>${players.length ? `<ul>${players.map((p) => `<li>
+      <div class="who">${playerLink(season, p)}<strong>${p.points}</strong></div>
+      <div class="who"><div class="bar"><span class="rating-bar" style="width:${(100 * p.points) / most}%"></span></div>
+        <span class="muted nowrap">${p.played} ${t.played[0]}</span></div></li>`).join("")}</ul>` : `<p class="muted">${t.noPlayers}</p>`}</div>`).join("")}</div>
+    ${previous.length ? `<h3>${t.previous}</h3>${matchTable(previous, season, t, { label: t.previous, team, reports, names })}` : ""}`;
 }
 
 function reportRow(singles, season, names, t) {

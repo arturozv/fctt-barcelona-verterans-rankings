@@ -34,6 +34,8 @@ function renderGroup(group, t) {
   $("status").textContent = resultsUntil(played, t);
   const siblings = data.groups.filter((g) => g.division === group.division);
   const options = { reports: data.reports, names: data.names, heading: (m) => escapeHtml(roundLabel(group, m.round, t)) };
+  const earlier = splitMatches(siblings.flatMap((g) => g.matches.map((m) => ({ ...m, group: g })))).played;
+  const compare = (match) => comparison(match, earlier, data, t);
   // Keep each round together even if one of its matches was moved.
   next.sort((a, b) => a.round - b.round);
   played.sort((a, b) => b.round - a.round);
@@ -41,7 +43,7 @@ function renderGroup(group, t) {
     : `<a href="${escapeHtml(groupUrl(data.season, g.id))}">${escapeHtml(groupLabel(g, t))}</a>`)).join(" ")}</p>
     ${group.teams.length ? `<section><h2>${t.standings}</h2>${standingsTable(group, data.season, t)}${leagueHelp(t)}</section>` : ""}
     <div class="columns">
-      <section><h2>${t.next}</h2>${next.length ? matchTable(next, data.season, t, { ...options, label: t.next }) : `<p class="muted">${t.noNext}</p>`}</section>
+      <section><h2>${t.next}</h2>${next.length ? matchTable(next, data.season, t, { ...options, label: t.next, compare }) : `<p class="muted">${t.noNext}</p>`}</section>
       <section><h2>${t.results}</h2>${played.length ? matchTable(played, data.season, t, { ...options, label: t.results }) : `<p class="muted">${t.noResults}</p>`}</section>
     </div>`;
 }
@@ -52,7 +54,7 @@ loadSeasons().then(async (season) => {
   data = await getJson(`${season}-league`);
   if (groupId) {
     const [reports, ranking] = await Promise.all([getJson(`${season}-matches`), getJson(season)]);
-    Object.assign(data, { reports, names: new Map(ranking.players.map((p) => [p.id, p.name])) });
+    Object.assign(data, { reports, ranking, names: new Map(ranking.players.map((p) => [p.id, p.name])) });
   }
   sortGroups(data.groups);
   render();

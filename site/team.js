@@ -22,15 +22,17 @@ function render() {
   const { next, played } = splitMatches(own);
   const heading = groups.length > 1 ? (m) => escapeHtml(groupLabel(m.group, t)) : undefined;
   const warning = sharedName ? `<p class="muted">${t.sameName}</p>` : "";
+  const compare = (match) => comparison(match, played, data, t, teamName);
+  const upcoming = next.find(isComparable);
   $("content").innerHTML = `
-    ${nextRival(next, played, t)}
+    ${nextRival(upcoming, compare, t)}
     ${groups.filter((g) => g.teams.length).map((g) => `<section><h2>${t.standings} · ${escapeHtml(groupLabel(g, t))}</h2>
       ${standingsTable(g, season, t, teamName)}</section>`).join("")}
     ${groups.some((g) => g.teams.length) ? leagueHelp(t) : ""}
-    <section><h2>${t.next}</h2>${next.length ? shortTable(next, season, t, { label: t.next, team: teamName, heading, venues }) : `<p class="muted">${t.noNext}</p>`}</section>
+    <section><h2>${t.next}</h2>${next.length ? shortTable(next, season, t, { label: t.next, team: teamName, heading, venues, compare: (m) => (m === upcoming ? "" : compare(m)) }) : `<p class="muted">${t.noNext}</p>`}</section>
     <section><h2>${t.results}</h2>${warning}${played.length ? shortTable(played, season, t, { label: t.results, team: teamName, heading, reports, names }) : `<p class="muted">${t.noResults}</p>`}</section>
     ${data.trend ? `<section><h2>${t.trend}</h2><p class="muted">${t.trendNote}${data.trend.adjusted ? ` ${t.trendAdjustment}` : ""}</p>
-      <div id="chart" class="chart"></div></section>` : ""}
+      <div id="chart" class="chart"></div>${trendLegend(season)}</section>` : ""}
     ${roundsGrid(played, t)}
     <section><h2>${t.players}</h2>${players.length ? playersTable(players, season, t) : `<p class="muted">${t.noPlayers}</p>`}</section>`;
   const rounds = document.querySelector(".rounds");
@@ -66,22 +68,37 @@ function buildTrend(divisionGroups, current) {
       return (points += 2 * won.length);
     })] };
   });
+  // This team first, in the main colour. The rest keep their colour whatever their position.
+  teams.sort((a, b) => (b.name === teamName) - (a.name === teamName) || a.name.localeCompare(b.name));
+  teams.forEach((team, i) => { team.color = `var(--team-${i + 1})`; });
   return rounds.length ? { rounds, teams, adjusted: current.teams.some((team) => team.adjustment) } : null;
+}
+
+const swatch = (team) => `<span class="swatch" style="background:${team.color}"></span>`;
+const rankedAt = (teams, i) => [...teams].sort((a, b) => b.points[i] - a.points[i] || a.name.localeCompare(b.name));
+
+function trendLegend(season) {
+  const { teams, rounds } = data.trend;
+  return `<ul class="teams-legend">${rankedAt(teams, rounds.length).map((team) => `<li${team.name === teamName ? ' class="own"' : ""}>${swatch(team)}
+    ${team.name === teamName ? escapeHtml(team.name) : teamLink(season, division, team.name)} <span class="muted">${team.points[rounds.length]}</span></li>`).join("")}</ul>`;
 }
 
 function renderTrend(t) {
   const { rounds, teams } = data.trend;
   const box = $("chart");
   const [width, height] = [box.clientWidth, box.clientHeight];
-  const edge = { left: 34, right: 40, top: 22, bottom: 26 };
+  const edge = { left: 34, right: 40, top: 30, bottom: 40 };
   const last = rounds.length;
   const x = (i) => edge.left + (i / last) * (width - edge.left - edge.right);
   const highest = Math.max(2, ...teams.map((team) => team.points[last]));
   const step = 2 * Math.ceil(highest / 10);
   const top = Math.ceil(highest / step) * step;
   const y = (points) => edge.top + (1 - points / top) * (height - edge.top - edge.bottom);
-  const path = (team) => team.points.map((points, i) => `${x(i)},${y(points)}`).join(" ");
-  const own = teams.find((team) => team.name === teamName);
+  // Tied teams are drawn side by side, this one in the middle: 0, 1, -1, 2, -2...
+  const gap = Math.min(4, (y(0) - y(2)) / teams.length);
+  const shift = (i) => (i % 2 ? (i + 1) / 2 : -i / 2) * gap;
+  const path = (team, n) => team.points.map((points, i) => `${x(i)},${y(points) + shift(n)}`).join(" ");
+  const [own] = teams;
   const every = Math.ceil(last / ((width - edge.left - edge.right) / 26)); // round labels that fit
   const second = rounds.findIndex((r) => r.phase === 2);
   const summary = `${t.trend}: ${rounds.map((r, i) => `${t.round} ${r.round}, ${own.points[i + 1]}`).join("; ")}. ${t.chartHelp}`;
@@ -92,8 +109,7 @@ function renderTrend(t) {
     ${second > 0 ? `<line class="grid" x1="${x(second)}" x2="${x(second)}" y1="${edge.top}" y2="${height - edge.bottom}"/>
       <text x="${x(second) + 6}" y="12">${t.phase(2)}</text>` : ""}
     <line id="crosshair" y1="${edge.top}" y2="${height - edge.bottom}" visibility="hidden"/>
-    ${teams.filter((team) => team !== own).map((team) => `<polyline class="line other" points="${path(team)}"/>`).join("")}
-    <polyline class="line" points="${path(own)}"/>
+    ${teams.map((team, n) => `<polyline class="line${n ? "" : " own-team"}" style="stroke:${team.color}" points="${path(team, n)}"/>`).reverse().join("")}
     <circle cx="${x(last)}" cy="${y(own.points[last])}" r="5"/>
     <circle id="active" r="7" visibility="hidden"/>
     <text class="end" x="${x(last) + 10}" y="${y(own.points[last])}" dy="0.35em">${own.points[last]}</text>
@@ -109,9 +125,8 @@ function renderTrend(t) {
     crosshair.setAttribute("x2", x(i));
     active.setAttribute("cx", x(i));
     active.setAttribute("cy", y(own.points[i]));
-    const ranked = [...teams].sort((a, b) => b.points[i] - a.points[i] || a.name.localeCompare(b.name));
-    tooltip.innerHTML = `<strong>${t.round} ${rounds[i - 1].round}</strong>${ranked.map((team) =>
-      `<div${team === own ? ' class="own"' : ""}><span>${escapeHtml(team.name)}</span> <span>${team.points[i]}</span></div>`).join("")}`;
+    tooltip.innerHTML = `<strong>${t.round} ${rounds[i - 1].round}</strong>${rankedAt(teams, i).map((team) =>
+      `<div${team === own ? ' class="own"' : ""}><span>${swatch(team)} ${escapeHtml(team.name)}</span> <span>${team.points[i]}</span></div>`).join("")}`;
     tooltip.hidden = false;
     // Beside the round, on the side with more room.
     const left = x(i) > width / 2 ? x(i) - tooltip.offsetWidth - 14 : x(i) + 14;
@@ -143,26 +158,15 @@ const resize = new ResizeObserver(([entry]) => {
   chartWidth = entry.contentRect.width;
 });
 
-const playerLink = (season, player) => `<a href="player.html?season=${season}&id=${player.id}">${escapeHtml(player.name)}</a>`;
 const legend = (t) => `<p class="legend muted"><span><span class="mark won"></span> ${t.wins}</span><span><span class="mark lost"></span> ${t.losses}</span></p>`;
 
-// Both teams' players side by side for the next match, and their earlier matches.
-function nextRival(next, played, t) {
-  const { season, players, reports, names } = data;
-  const match = next.find((m) => m.date >= today() && m.home !== "BYE" && m.away !== "BYE");
+// The next match's two teams compared, at the top of the page.
+function nextRival(match, compare, t) {
   if (!match) return "";
   const atHome = match.home === teamName;
-  const rival = atHome ? match.away : match.home;
-  const sides = [[teamName, players], [rival, teamPlayers(match.group.division, rival)]];
-  const most = Math.max(...sides.flatMap(([, team]) => team.map((p) => p.points)));
-  const previous = played.filter((m) => m.home === rival || m.away === rival);
-  return `<section><h2>${t.nextRival}: ${teamLink(season, match.group.division, rival)}</h2>
+  return `<section><h2>${t.nextRival}: ${teamLink(data.season, match.group.division, atHome ? match.away : match.home)}</h2>
     <p class="muted">${matchDate(match.date)}${match.time ? ` ${match.time}` : ""} · ${atHome ? t.atHome : t.away}. ${t.nextRivalNote}</p>
-    <div class="rivals">${sides.map(([name, team]) => `<div><h3>${escapeHtml(name)}</h3>${team.length ? `<ul>${team.map((p) => `<li>
-      <div class="who">${playerLink(season, p)}<strong>${p.points}</strong></div>
-      <div class="who"><div class="bar"><span class="rating-bar" style="width:${(100 * p.points) / most}%"></span></div>
-        <span class="muted nowrap">${p.played} ${t.played[0]}</span></div></li>`).join("")}</ul>` : `<p class="muted">${t.noPlayers}</p>`}</div>`).join("")}</div>
-    ${previous.length ? `<h3>${t.previous}</h3>${matchTable(previous, season, t, { label: t.previous, team: teamName, reports, names })}` : ""}</section>`;
+    ${compare(match)}</section>`;
 }
 
 // Each player's singles in every match, oldest first.
@@ -213,15 +217,6 @@ function playersTable(players, season, t) {
     }).join("")}</tbody></table></div>`;
 }
 
-function teamPlayers(division, name) {
-  return data.ranking.players.flatMap((player) => {
-    // A player can be listed twice when two teams of a club share a name.
-    const entries = player.teams.filter((team) => team.division === division && team.club === name);
-    const sum = (field) => entries.reduce((total, team) => total + team[field], 0);
-    return entries.length ? [{ ...player, played: sum("played"), won: sum("won") }] : [];
-  });
-}
-
 const hasTeam = (group) => group.teams.some((team) => team.name === teamName)
   || group.matches.some((m) => m.home === teamName || m.away === teamName);
 
@@ -235,6 +230,6 @@ loadSeasons().then(async (season) => {
   const otherDivisions = league.groups.some((g) => g.division !== division && g.teams.some((team) => team.name === teamName));
   const names = new Map(ranking.players.map((p) => [p.id, p.name]));
   data = { season, groups, ranking, reports, names, trend, venues: league.venues, sharedName: otherDivisions && groups.some((g) => g.phase === 3) };
-  data.players = teamPlayers(division, teamName);
+  data.players = teamPlayers(ranking, division, teamName);
   render();
 }).catch(showError);

@@ -1,12 +1,17 @@
 :root {
   color-scheme: dark;
   --bg: #17171b; --text: #ececf0; --muted: #a3a3af; --line: #35353d; --soft: #202026;
-  --accent: #ee93c4; --points: #2d2d36; --up: #6fd598; --down: #ff9a90; --star: #ffbe55;
+  --accent: #6aabf1; --points: #2d2d36; --up: #6fd598; --down: #ff9a90; --star: #ffbe55;
+  /* Teams in a chart. The order keeps neighbours distinct for colour-blind readers. */
+  --team-1: #338ced; --team-2: #e76624; --team-3: #00a888; --team-4: #d28e05;
+  --team-5: #e24d8b; --team-6: #0aac23; --team-7: #9887ef; --team-8: #eb6263;
 }
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #fff; --text: #1d1d22; --muted: #63636e; --line: #dcdce2; --soft: #f4f4f7;
-  --accent: #8a2560; --points: #e6e6ec; --up: #12703a; --down: #b3261e; --star: #b26a00;
+  --accent: #1b64be; --points: #e6e6ec; --up: #12703a; --down: #b3261e; --star: #b26a00;
+  --team-1: #1b64be; --team-2: #f47230; --team-3: #00b894; --team-4: #f2a600;
+  --team-5: #ee7fac; --team-6: #008a17; --team-7: #6a4ce2; --team-8: #ec4647;
 }
 * { box-sizing: border-box; }
 body {
@@ -80,12 +85,18 @@ dd > .up, dd > .down, dd > .muted:only-child { font-size: inherit; }
 .chart .grid { stroke: var(--line); }
 #crosshair { stroke: var(--muted); }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart .other { stroke: var(--muted); stroke-width: 1.5; opacity: 0.4; }
+.chart .own-team { stroke-width: 4; }
 .chart .undated { stroke-dasharray: 2 5; }
 .chart circle { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .tooltip { position: absolute; pointer-events: none; padding: 6px 10px; background: var(--bg); border: 1px solid var(--muted); border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tooltip div { color: var(--muted); font-size: 12px; }
 .tooltip div:has(span + span) { display: flex; justify-content: space-between; gap: 14px; }
+.swatch { display: inline-block; flex: none; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; }
+.own .swatch { height: 7px; }
+.teams-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 24px; margin: 8px 0 0; padding: 0; list-style: none; }
+.teams-legend li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.teams-legend a { padding: 4px 0; color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+.teams-legend .own { font-weight: 600; }
 .tooltip .own { color: var(--text); font-weight: 600; }
 
 /* Menu, league and team pages */
@@ -119,6 +130,7 @@ td a:hover { color: var(--accent); }
 .report-toggle[aria-expanded="true"]::after { content: " ▴"; }
 .scroll .matches .report > td { width: auto; padding: 0 0 10px; background: var(--soft); }
 .report table { min-width: 100%; }
+.scroll .matches .compare > td { padding: 0 10px 10px; font-weight: 400; text-align: left; white-space: normal; }
 .report tr:last-child td { border-bottom: 0; }
 #matches .score { font-weight: 600; }
 #matches .muted, #matches td.when { font-size: 13px; }
@@ -145,6 +157,7 @@ td a:hover { color: var(--accent); }
 .rivals li { padding: 2px 0; }
 .rivals .bar { flex: 1; height: 8px; margin-top: 5px; }
 .rivals .muted { font-size: 12px; }
+.rivals strong { white-space: nowrap; }
 .rivals .who { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
 .rivals a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; overflow-wrap: anywhere; }
 .scroll .rounds { min-width: 0; }
