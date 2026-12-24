@@ -128,7 +128,7 @@ loadSeasons().then(async (season) => {
   const trend = current && !teamName.endsWith("(retirat)") && buildTrend(league.groups.filter((g) => g.division === division && g.teams.length), current, teamName);
   const otherDivisions = league.groups.some((g) => g.division !== division && g.teams.some((team) => team.name === teamName));
   const names = new Map(ranking.players.map((p) => [p.id, p.name]));
-  data = { season, groups, ranking, reports, names, trend, venues: league.venues, sharedName: otherDivisions && groups.some((g) => g.phase === 3) };
+  data = { season, groups, allGroups: league.groups, ranking, reports, names, trend, venues: league.venues, sharedName: otherDivisions && groups.some((g) => g.phase === 3) };
   data.players = teamPlayers(ranking, division, teamName);
   render();
 }).catch(showError);

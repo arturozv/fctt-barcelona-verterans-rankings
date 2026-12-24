@@ -163,8 +163,56 @@ function teamPlayers(ranking, division, name) {
   });
 }
 
-// Both teams' players side by side, and the earlier matches between them. `team` goes first.
-function comparison(match, played, { season, ranking, reports, names }, t, team = match.home) {
+// How the rival's players come into a match with `team`: who has been playing, their form, and the earlier singles against them.
+function scouting(team, rival, division, data, t) {
+  const { season, ranking, reports, names } = data;
+  const ratings = new Map(ranking.players.map((p) => [p.id, p.points]));
+  data.reported ||= data.allGroups.flatMap((group) => group.matches.filter((m) => reports[m.id]).map((m) => ({ ...m, group }))).sort(byDate).reverse();
+  // The play-off can mix teams with the same name from several divisions.
+  const recent = data.reported.filter((m) => m.group.division === division && m.group.phase !== 3 && [m.home, m.away].includes(rival)).slice(0, 5).reverse();
+  if (!recent.length) return "";
+  const lineups = recent.map((m) => new Set(reports[m.id].flatMap(([home, away]) => (m.home === rival ? home : away))));
+  const isMine = myTeams(ranking).some(({ key }) => key === teamKey(division, team));
+
+  const rows = [...new Set(lineups.flatMap((lineup) => [...lineup]))].map((player) => {
+    // The player's singles, latest first, with the score from their side.
+    const singles = data.reported.flatMap((match) => [...reports[match.id]].reverse().filter(([home, away]) => home.length === 1 && [...home, ...away].includes(player)).map(([home, away, games]) => {
+      const atHome = home[0] === player;
+      const [won, lost] = gamesWon(games);
+      return { match, opponent: atHome ? away[0] : home[0], opponentTeam: atHome ? match.away : match.home,
+        won: atHome ? won > lost : lost > won, games: atHome ? games : games.map(([h, a]) => [a, h]) };
+    }));
+    const mine = isMine ? singles.filter((s) => s.opponent === preferences.me) : [];
+    const met = singles.filter((s) => mine.includes(s) || (s.opponentTeam === team && s.match.group.division === division && s.match.group.phase !== 3));
+    const best = singles.filter((s) => s.won && ratings.has(s.opponent)).sort((a, b) => ratings.get(b.opponent) - ratings.get(a.opponent))[0];
+    return { player, turnout: lineups.map((lineup) => lineup.has(player)), form: singles.slice(0, 5).reverse(), mine, met, best };
+  });
+  const count = (list) => list.filter(Boolean).length;
+  rows.sort((a, b) => count(b.turnout) - count(a.turnout) || (ratings.get(b.player) || 0) - (ratings.get(a.player) || 0));
+
+  const balance = (list) => `${list.filter((s) => !s.won).length}–${list.filter((s) => s.won).length}`;
+  const day = (s) => shortDate(`${s.match.date}T12:00`);
+  return `<h3>${t.scouting}</h3><p class="muted">${t.scoutingNote(recent.length)}</p>${rows.map(({ player, turnout, form, mine, met, best }) => {
+    const won = count(form.map((s) => s.won));
+    return `<details class="scout"><summary><span class="who"><strong>${escapeHtml(names.get(player) || player)}</strong>${ratings.has(player) ? ` <span class="rating">${ratings.get(player)}</span>` : ""}</span>
+      <span>${t.turnout} <span role="img" aria-label="${t.outOf(count(turnout), turnout.length)}">${turnout.map((there) => `<span class="turn${there ? " there" : ""}"></span>`).join("")}</span></span>
+      <span>${t.shortForm} <span role="img" aria-label="${t.wins}: ${won}, ${t.losses}: ${form.length - won}">${form.map((s) => `<span class="mark ${s.won ? "won" : "lost"}"></span>`).join("") || "–"}</span></span>
+      <span>${mine.length ? `${t.yourBalance} <strong>${balance(mine)}</strong>` : `${t.teamBalance} <strong>${met.length ? balance(met) : "–"}</strong>`}</span></summary>
+      ${met.length ? `<ul>${met.map((s) => {
+        const games = s.games.map(([h, a]) => [a, h]);
+        const [letter, label] = s.won ? t.loss : t.win;
+        return `<li>${day(s)} · ${playerLinks([s.opponent], season, names)} <strong>${gamesWon(games).join("–")}</strong> <span class="${s.won ? "down" : "up"}" title="${label}">${letter}</span>
+          <div class="muted">${gameScores(games)}</div></li>`;
+      }).join("")}</ul>` : `<p class="muted">${t.neverMet}</p>`}
+      <p>${t.bestWin}: ${best ? `${playerLinks([best.opponent], season, names, ratings)} <strong>${gamesWon(best.games).join("–")}</strong> <span class="muted">${day(best)}</span>` : "–"}</p>
+      ${names.has(player) ? `<p><a href="player.html?season=${season}&id=${player}">${t.profile}</a></p>` : ""}</details>`;
+  }).join("")}`;
+}
+
+// Both teams' players side by side, and the earlier matches between them. With a `team`, it goes first and its rival is scouted.
+function comparison(match, played, data, t, side) {
+  const { season, ranking, reports, names } = data;
+  const team = side || match.home;
   const rival = team === match.home ? match.away : match.home;
   const sides = [team, rival].map((name) => [name, teamPlayers(ranking, match.group.division, name)]);
   const most = Math.max(...sides.flatMap(([, players]) => players.map((p) => p.points)));
@@ -173,6 +221,7 @@ function comparison(match, played, { season, ranking, reports, names }, t, team 
       <div class="who">${playerLink(season, p)}<strong>${p.points}</strong></div>
       <div class="who"><div class="bar"><span class="rating-bar" style="width:${(100 * p.points) / most}%"></span></div>
         <span class="muted nowrap">${p.played} ${t.played[0]} · ${percent(p.won, p.played - p.won)}%</span></div></li>`).join("")}</ul>` : `<p class="muted">${t.noPlayers}</p>`}</div>`).join("")}</div>
+    ${side ? scouting(team, rival, match.group.division, data, t) : ""}
     ${previous.length ? `<h3>${t.previous}</h3>${matchTable(previous, season, t, { label: t.previous, team, reports, names })}` : ""}`;
 }
 

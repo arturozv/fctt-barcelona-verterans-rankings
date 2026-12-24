@@ -110,7 +110,7 @@ loadSeasons().then(async (season) => {
   shownSeason = season;
   const [ranking, league, reports] = await Promise.all(["", "-league", "-matches"].map((name) => getJson(season + name)));
   data = {
-    season, ranking, reports, venues: league.venues, groups: sortGroups(league.groups),
+    season, ranking, reports, venues: league.venues, allGroups: league.groups, groups: sortGroups(league.groups),
     names: new Map(ranking.players.map((p) => [p.id, p.name])), ratings: new Map(ranking.players.map((p) => [p.id, p.points])),
   };
   render();

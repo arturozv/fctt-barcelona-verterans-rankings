@@ -236,6 +236,16 @@ td a:hover { color: var(--accent); }
 .rivals strong { white-space: nowrap; }
 .rivals .who { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
 .rivals a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.scout { max-width: 760px; border-bottom: 1px solid var(--line); }
+.scout summary { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 8px 0; cursor: pointer; }
+.scout .who { flex-basis: 100%; }
+.scout .who strong::after { content: " ▾"; font-weight: 400; }
+.scout[open] .who strong::after { content: " ▴"; }
+.scout ul { margin: 0; padding: 0; list-style: none; }
+.scout li, .scout p { margin: 0; padding: 4px 0; }
+.scout .mark, .turn { margin-right: 2px; }
+.turn { display: inline-block; width: 11px; height: 11px; border: 2px solid var(--muted); border-radius: 50%; vertical-align: -1px; }
+.turn.there { border-color: var(--accent); background: var(--accent); }
 .scroll .rounds { min-width: 0; }
 .scroll .rounds th, .scroll .rounds td { padding: 6px 5px; text-align: center; }
 .scroll .rounds th:first-child { position: sticky; left: 0; z-index: 2; padding-right: 10px; background: var(--bg); text-align: left; white-space: nowrap; }

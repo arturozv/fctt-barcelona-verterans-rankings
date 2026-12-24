@@ -54,7 +54,7 @@ function render() {
 
 // Return this player's individual matches, latest first, as seen from their side.
 function findMatches(league, reports) {
-  return league.groups.flatMap((group) => group.matches.flatMap((match) => (reports[match.id] || [])
+  return league.groups.flatMap((group) => group.matches.flatMap((match) => [...(reports[match.id] || [])].reverse() // latest first
     .filter(([home, away]) => home.includes(id) || away.includes(id))
     .map(([home, away, games]) => {
       const atHome = home.includes(id);

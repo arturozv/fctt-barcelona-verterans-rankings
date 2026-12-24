@@ -142,7 +142,8 @@ only in their browser.
 `round.html` shows one round of every group: results, individual matches won by the player with fewer points, and each team's
 chances before and after it, worked out in the page from the same totals (`outcomes` in the league data).
 `league.html` shows the standings of every group, or one group with its matches and each team's chances. `team.html` shows one team's
-matches, standings and ranked players. Reports only give names. `build.py` looks them up in
+matches, standings and ranked players, and how its next rival's players come into the match: who played the last five matches, their
+form and earlier results against them. Reports only give names. `build.py` looks them up in
 `data/SEASON/licences.json` (taken by hand from fctt.cat's ranking pages; add misspellings there), then among the
 team's ranked players, and leaves the name without a link when in doubt. A team is a name within a division, as in the ranking: last season's
 play-offs mix divisions, so there a name can stand for two teams of the same club, and the page says so.
